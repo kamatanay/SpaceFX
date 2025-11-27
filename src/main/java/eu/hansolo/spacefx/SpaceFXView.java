@@ -64,6 +64,7 @@ import eu.hansolo.spacefx.bonus.BigTorpedoBonus;
 import eu.hansolo.spacefx.bonus.LifeUp;
 import eu.hansolo.spacefx.bonus.ShieldUp;
 import eu.hansolo.spacefx.bonus.StarburstBonus;
+import eu.hansolo.spacefx.manager.ResourceManager;
 import eu.hansolo.spacefx.effect.AsteroidExplosion;
 import eu.hansolo.spacefx.effect.EnemyBossExplosion;
 import eu.hansolo.spacefx.effect.EnemyHit;
@@ -104,6 +105,7 @@ public class SpaceFXView extends StackPane {
     private static final long                       SCREEN_TOGGLE_INTERVAL  = 10_000_000_000l;
     private static final Random                     RND                     = new Random();
     private static final boolean                    IS_BROWSER              = false;
+    private              ResourceManager            resourceManager;
     private              Task<Boolean>              initTask;
     private              Level1                     level1;
     private              Level2                     level2;
@@ -122,63 +124,13 @@ public class SpaceFXView extends StackPane {
     private              List<Player>               hallOfFame;
     private              VBox                       hallOfFameBox;
     private              Level                      level;
-    private final        Image                      startImg                = new Image(getClass().getResourceAsStream("startscreen.jpg"));
-    private final        Image                      gameOverImg             = new Image(getClass().getResourceAsStream("gameover.jpg"));
-    private final        Image                      hallOfFameImg           = new Image(getClass().getResourceAsStream("halloffamescreen.jpg"));
-    //private final        Image                      startImg                = isDesktop() ? new Image(getClass().getResourceAsStream("startscreen.jpg")) : isIOS() ? new Image(getClass().getResourceAsStream("startscreenIOS.jpg")) : new Image(getClass().getResourceAsStream("startscreenAndroid.png"));
-    //private final        Image                      gameOverImg             = isDesktop() ? new Image(getClass().getResourceAsStream("gameover.jpg")) : isIOS() ? new Image(getClass().getResourceAsStream("gameoverIOS.jpg")) : new Image(getClass().getResourceAsStream("gameoverAndroid.png"));
-    //private final        Image                      hallOfFameImg           = isDesktop() ? new Image(getClass().getResourceAsStream("halloffamescreen.jpg")) : isIOS() ? new Image(getClass().getResourceAsStream("halloffamescreenIOS.jpg")) : new Image(getClass().getResourceAsStream("halloffamescreenAndroid.png"));
+    // Images and sounds now managed by ResourceManager
     private              Image[]                    asteroidImages;
-    private              Image                      torpedoButtonImg;
-    private              Image                      rocketButtonImg;
-    private              Image                      shieldButtonImg;
-    private              Image                      spaceshipImg;
-    private              Image                      spaceshipUpImg;
-    private              Image                      spaceshipDownImg;
-    private              Image                      miniSpaceshipImg;
-    private              Image                      deflectorShieldImg;
-    private              Image                      miniDeflectorShieldImg;
-    private              Image                      torpedoImg;
-    private              Image                      bigTorpedoImg;
-    private              Image                      asteroidExplosionImg;
-    private              Image                      spaceShipExplosionImg;
-    private              Image                      hitImg;
-    private              Image                      shieldUpImg;
-    private              Image                      lifeUpImg;
-    private              Image                      bigTorpedoBonusImg;
-    private              Image                      starburstBonusImg;
-    private              Image                      miniBigTorpedoBonusImg;
-    private              Image                      miniStarburstBonusImg;
-    private              Image                      upExplosionImg;
-    private              Image                      rocketExplosionImg;
-    private              Image                      rocketImg;
-    private              AudioClip                  laserSound;
-    private              AudioClip                  rocketLaunchSound;
-    private              AudioClip                  rocketExplosionSound;
-    private              AudioClip                  enemyLaserSound;
-    private              AudioClip                  enemyBombSound;
-    private              AudioClip                  explosionSound;
-    private              AudioClip                  asteroidExplosionSound;
-    private              AudioClip                  torpedoHitSound;
-    private              AudioClip                  spaceShipExplosionSound;
-    private              AudioClip                  enemyBossExplosionSound;
-    private              AudioClip                  gameoverSound;
-    private              AudioClip                  shieldHitSound;
-    private              AudioClip                  enemyHitSound;
-    private              AudioClip                  deflectorShieldSound;
-    private              AudioClip                  levelBossTorpedoSound;
-    private              AudioClip                  levelBossRocketSound;
-    private              AudioClip                  levelBossBombSound;
-    private              AudioClip                  levelBossExplosionSound;
-    private              AudioClip                  shieldUpSound;
-    private              AudioClip                  lifeUpSound;
-    private              AudioClip                  levelUpSound;
-    private              AudioClip                  bonusSound;
+    private              double                     deflectorShieldRadius;
     private final        Media                      gameSoundTheme;
     private final        Media                      soundTheme;
     private final        MediaPlayer                gameMediaPlayer;
     private final        MediaPlayer                mediaPlayer;
-    private              double                     deflectorShieldRadius;
     private              boolean                    levelBossActive;
     private              Font                       scoreFont;
     private              double                     backgroundViewportY;
@@ -242,8 +194,11 @@ public class SpaceFXView extends StackPane {
 
     // ******************** Constructor ***************************************
     public SpaceFXView(Stage stage) {
-        gameSoundTheme          = new Media(getClass().getResource("RaceToMars.mp3").toExternalForm());
-        soundTheme              = new Media(getClass().getResource("CityStomper.mp3").toExternalForm());
+        resourceManager         = ResourceManager.getInstance(getClass());
+        resourceManager.preloadAll();
+        
+        gameSoundTheme          = resourceManager.getMusic("gameTheme");
+        soundTheme              = resourceManager.getMusic("menuTheme");
         gameMediaPlayer         = new MediaPlayer(gameSoundTheme);
         mediaPlayer             = new MediaPlayer(soundTheme);
 
@@ -346,29 +301,7 @@ public class SpaceFXView extends StackPane {
         gameMediaPlayer.setCycleCount(-1);
         gameMediaPlayer.setVolume(0.5);
 
-        // Load sounds
-        laserSound              = new AudioClip(getClass().getResource("laserSound.wav").toExternalForm());
-        rocketLaunchSound       = new AudioClip(getClass().getResource("rocketLaunch.wav").toExternalForm());
-        rocketExplosionSound    = new AudioClip(getClass().getResource("rocketExplosion.wav").toExternalForm());
-        enemyLaserSound         = new AudioClip(getClass().getResource("enemyLaserSound.wav").toExternalForm());
-        enemyBombSound          = new AudioClip(getClass().getResource("enemyBomb.wav").toExternalForm());
-        explosionSound          = new AudioClip(getClass().getResource("explosionSound.wav").toExternalForm());
-        asteroidExplosionSound  = new AudioClip(getClass().getResource("asteroidExplosion.wav").toExternalForm());
-        torpedoHitSound         = new AudioClip(getClass().getResource("hit.wav").toExternalForm());
-        spaceShipExplosionSound = new AudioClip(getClass().getResource("spaceShipExplosionSound.wav").toExternalForm());
-        enemyBossExplosionSound = new AudioClip(getClass().getResource("enemyBossExplosion.wav").toExternalForm());
-        gameoverSound           = new AudioClip(getClass().getResource("gameover.wav").toExternalForm());
-        shieldHitSound          = new AudioClip(getClass().getResource("shieldhit.wav").toExternalForm());
-        enemyHitSound           = new AudioClip(getClass().getResource("enemyBossShieldHit.wav").toExternalForm());
-        deflectorShieldSound    = new AudioClip(getClass().getResource("deflectorshieldSound.wav").toExternalForm());
-        levelBossTorpedoSound   = new AudioClip(getClass().getResource("levelBossTorpedo.wav").toExternalForm());
-        levelBossRocketSound    = new AudioClip(getClass().getResource("levelBossRocket.wav").toExternalForm());
-        levelBossBombSound      = new AudioClip(getClass().getResource("levelBossBomb.wav").toExternalForm());
-        levelBossExplosionSound = new AudioClip(getClass().getResource("explosionSound1.wav").toExternalForm());
-        shieldUpSound           = new AudioClip(getClass().getResource("shieldUp.wav").toExternalForm());
-        lifeUpSound             = new AudioClip(getClass().getResource("lifeUp.wav").toExternalForm());
-        levelUpSound            = new AudioClip(getClass().getResource("levelUp.wav").toExternalForm());
-        bonusSound              = new AudioClip(getClass().getResource("bonus.wav").toExternalForm());
+        // Sounds are now loaded by ResourceManager.preloadAll()
 
         // Variable initialization
         backgroundViewportY           = SWITCH_POINT;
@@ -463,10 +396,10 @@ public class SpaceFXView extends StackPane {
             @Override public void handle(final long now) {
                 if (!running && now > lastScreenToggle + SCREEN_TOGGLE_INTERVAL) {
                     if (hallOfFameScreen) {
-                        ctx.drawImage(hallOfFameImg, 0, 0, WIDTH, HEIGHT);
+                        ctx.drawImage(resourceManager.getImage("hallOfFameImg"), 0, 0, WIDTH, HEIGHT);
                         Helper.enableNode(hallOfFameBox, true);
                     } else {
-                        ctx.drawImage(startImg, 0, 0, WIDTH, HEIGHT);
+                        ctx.drawImage(resourceManager.getImage("startImg"), 0, 0, WIDTH, HEIGHT);
                         Helper.enableNode(hallOfFameBox, false);
                     }
                     hallOfFameScreen = !hallOfFameScreen;
@@ -493,7 +426,7 @@ public class SpaceFXView extends StackPane {
                         if (noOfShields > 0 && !spaceShip.shield) {
                             lastShieldActivated = System.nanoTime();
                             spaceShip.shield = true;
-                            playSound(deflectorShieldSound);
+                            playSound(resourceManager.getSound("deflectorShield"));
                         }
                     }
                 }
@@ -512,7 +445,7 @@ public class SpaceFXView extends StackPane {
         ctx.setFont(scoreFont);
         ctx.setTextAlign(TextAlignment.CENTER);
         ctx.setTextBaseline(VPos.CENTER);
-        ctx.drawImage(startImg, 0, 0, WIDTH, HEIGHT);
+        ctx.drawImage(resourceManager.getImage("startImg"), 0, 0, WIDTH, HEIGHT);
     }
 
     private void initOnBackground(Stage stage) {
@@ -523,50 +456,14 @@ public class SpaceFXView extends StackPane {
                 level2 = new Level2();
                 level3 = new Level3();
                 level  = level1;
-                // Load images
-                asteroidImages          = new Image[] { new Image(getClass().getResourceAsStream("asteroid1.png"), 140 * SCALING_FACTOR, 140 * SCALING_FACTOR, true, false),
-                                                        new Image(getClass().getResourceAsStream("asteroid2.png"), 140 * SCALING_FACTOR, 140 * SCALING_FACTOR, true, false),
-                                                        new Image(getClass().getResourceAsStream("asteroid3.png"), 140 * SCALING_FACTOR, 140 * SCALING_FACTOR, true, false),
-                                                        new Image(getClass().getResourceAsStream("asteroid4.png"), 110 * SCALING_FACTOR, 110 * SCALING_FACTOR, true, false),
-                                                        new Image(getClass().getResourceAsStream("asteroid5.png"), 100 * SCALING_FACTOR, 100 * SCALING_FACTOR, true, false),
-                                                        new Image(getClass().getResourceAsStream("asteroid6.png"), 120 * SCALING_FACTOR, 120 * SCALING_FACTOR, true, false),
-                                                        new Image(getClass().getResourceAsStream("asteroid7.png"), 110 * SCALING_FACTOR, 110 * SCALING_FACTOR, true, false),
-                                                        new Image(getClass().getResourceAsStream("asteroid8.png"), 100 * SCALING_FACTOR, 100 * SCALING_FACTOR, true, false),
-                                                        new Image(getClass().getResourceAsStream("asteroid9.png"), 130 * SCALING_FACTOR, 130 * SCALING_FACTOR, true, false),
-                                                        new Image(getClass().getResourceAsStream("asteroid10.png"), 120 * SCALING_FACTOR, 120 * SCALING_FACTOR, true, false),
-                                                        new Image(getClass().getResourceAsStream("asteroid11.png"), 140 * SCALING_FACTOR, 140 * SCALING_FACTOR, true, false) };
-                torpedoButtonImg        = new Image(getClass().getResourceAsStream("torpedoButton.png"), 64 * SCALING_FACTOR, 64 * SCALING_FACTOR, true, false);
-                rocketButtonImg         = new Image(getClass().getResourceAsStream("rocketButton.png"), 64 * SCALING_FACTOR, 64 * SCALING_FACTOR, true, false);
-                shieldButtonImg         = new Image(getClass().getResourceAsStream("shieldButton.png"), 64 * SCALING_FACTOR, 64 * SCALING_FACTOR, true, false);
-                spaceshipImg            = new Image(getClass().getResourceAsStream("spaceship.png"), 48 * SCALING_FACTOR, 48 * SCALING_FACTOR, true, false);
-                spaceshipUpImg          = new Image(getClass().getResourceAsStream("spaceshipUp.png"), 48 * SCALING_FACTOR, 48 * SCALING_FACTOR, true, false);
-                spaceshipDownImg        = new Image(getClass().getResourceAsStream("spaceshipDown.png"), 48 * SCALING_FACTOR, 48 * SCALING_FACTOR, true, false);
-                miniSpaceshipImg        = new Image(getClass().getResourceAsStream("spaceship.png"), 16 * SCALING_FACTOR, 16 * SCALING_FACTOR, true, false);
-                deflectorShieldImg      = new Image(getClass().getResourceAsStream("deflectorshield.png"), 100 * SCALING_FACTOR, 100 * SCALING_FACTOR, true, false);
-                miniDeflectorShieldImg  = new Image(getClass().getResourceAsStream("deflectorshield.png"), 16 * SCALING_FACTOR, 16 * SCALING_FACTOR, true, false);
-                torpedoImg              = new Image(getClass().getResourceAsStream("torpedo.png"), 17 * SCALING_FACTOR, 20 * SCALING_FACTOR, true, false);
-                bigTorpedoImg           = new Image(getClass().getResourceAsStream("bigtorpedo.png"), 22 * SCALING_FACTOR, 40 * SCALING_FACTOR, true, false);
-                asteroidExplosionImg    = new Image(getClass().getResourceAsStream("asteroidExplosion.png"), 2048 * SCALING_FACTOR, 1792 * SCALING_FACTOR, true, false);
-                spaceShipExplosionImg   = new Image(getClass().getResourceAsStream("spaceshipexplosion.png"), 800 * SCALING_FACTOR, 600 * SCALING_FACTOR, true, false);
-                hitImg                  = new Image(getClass().getResourceAsStream("torpedoHit2.png"), 400 * SCALING_FACTOR, 160 * SCALING_FACTOR, true, false);
-                shieldUpImg             = new Image(getClass().getResourceAsStream("shieldUp.png"), 50 * SCALING_FACTOR, 50 * SCALING_FACTOR, true, false);
-                lifeUpImg               = new Image(getClass().getResourceAsStream("lifeUp.png"), 50 * SCALING_FACTOR, 50 * SCALING_FACTOR, true, false);
-                bigTorpedoBonusImg      = new Image(getClass().getResourceAsStream("bigTorpedoBonus.png"), 50 * SCALING_FACTOR, 50 * SCALING_FACTOR, true, false);
-                starburstBonusImg       = new Image(getClass().getResourceAsStream("starburstBonus.png"), 50 * SCALING_FACTOR, 50 * SCALING_FACTOR, true, false);
-                miniBigTorpedoBonusImg  = new Image(getClass().getResourceAsStream("bigTorpedoBonus.png"), 20 * SCALING_FACTOR, 20 * SCALING_FACTOR, true, false);
-                miniStarburstBonusImg   = new Image(getClass().getResourceAsStream("starburstBonus.png"), 20 * SCALING_FACTOR, 20 * SCALING_FACTOR, true, false);
-                upExplosionImg          = new Image(getClass().getResourceAsStream("upExplosion.png"), 400 * SCALING_FACTOR, 700 * SCALING_FACTOR, true, false);
-                rocketExplosionImg      = new Image(getClass().getResourceAsStream("rocketExplosion.png"), 960 * SCALING_FACTOR, 768 * SCALING_FACTOR, true, false);
-                rocketImg               = new Image(getClass().getResourceAsStream("rocket.png"), 17 * SCALING_FACTOR, 50 * SCALING_FACTOR, true, false);
-
-
-                deflectorShieldRadius   = deflectorShieldImg.getRequestedWidth() * 0.5;
-                spaceShip               = new SpaceShip(spaceshipImg, spaceshipUpImg, spaceshipDownImg);
+                
+                // Images are now loaded by ResourceManager
+                asteroidImages = resourceManager.getAsteroidImages();
+                deflectorShieldRadius = resourceManager.getImage("deflectorShield").getRequestedWidth() * 0.5;
+                spaceShip = new SpaceShip(resourceManager.getImage("spaceship"), 
+                                         resourceManager.getImage("spaceshipUp"), 
+                                         resourceManager.getImage("spaceshipDown"));
                 spaceShip.setShipTouchArea(shipTouchArea);
-
-                // Adjust audio clip volumes
-                explosionSound.setVolume(0.5);
-                torpedoHitSound.setVolume(0.5);
 
                 initAsteroids();
 
@@ -645,11 +542,11 @@ public class SpaceFXView extends StackPane {
                         score += asteroid.value;
                         asteroid.respawn();
                         torpedo.toBeRemoved = true;
-                        playSound(asteroidExplosionSound);
+                        playSound(resourceManager.getSound("asteroidExplosion"));
                     } else {
                         hits.add(new Hit(torpedo.x - HIT_FRAME_CENTER, torpedo.y - HIT_FRAME_HEIGHT, asteroid.vX, asteroid.vY));
                         torpedo.toBeRemoved = true;
-                        playSound(torpedoHitSound);
+                        playSound(resourceManager.getSound("torpedoHit"));
                     }
                 }
             }
@@ -663,11 +560,11 @@ public class SpaceFXView extends StackPane {
                         score += asteroid.value;
                         asteroid.respawn();
                         bigTorpedo.toBeRemoved = true;
-                        playSound(asteroidExplosionSound);
+                        playSound(resourceManager.getSound("asteroidExplosion"));
                     } else {
                         hits.add(new Hit(bigTorpedo.x - HIT_FRAME_CENTER, bigTorpedo.y - HIT_FRAME_HEIGHT, asteroid.vX, asteroid.vY));
                         bigTorpedo.toBeRemoved = true;
-                        playSound(torpedoHitSound);
+                        playSound(resourceManager.getSound("torpedoHit"));
                     }
                 }
             }
@@ -679,7 +576,7 @@ public class SpaceFXView extends StackPane {
                     score += asteroid.value;
                     asteroid.respawn();
                     rocket.toBeRemoved = true;
-                    playSound(rocketExplosionSound);
+                    playSound(resourceManager.getSound("rocketExplosion"));
                 }
             }
 
@@ -697,10 +594,10 @@ public class SpaceFXView extends StackPane {
                     spaceShipExplosion.x      = spaceShip.x - SPACESHIP_EXPLOSION_FRAME_WIDTH;
                     spaceShipExplosion.y      = spaceShip.y - SPACESHIP_EXPLOSION_FRAME_HEIGHT;
                     if (spaceShip.shield) {
-                        playSound(explosionSound);
+                        playSound(resourceManager.getSound("explosion"));
                         asteroidExplosions.add(new AsteroidExplosion(asteroid.cX - ASTEROID_EXPLOSION_FRAME_CENTER * asteroid.scale, asteroid.cY - ASTEROID_EXPLOSION_FRAME_CENTER * asteroid.scale, asteroid.vX, asteroid.vY, asteroid.scale));
                     } else {
-                        playSound(spaceShipExplosionSound);
+                        playSound(resourceManager.getSound("spaceShipExplosion"));
                         hasBeenHit = true;
                         noOfLifes--;
                         if (0 == noOfLifes) {
@@ -748,11 +645,11 @@ public class SpaceFXView extends StackPane {
                         levelKills++;
                         enemyBoss.toBeRemoved = true;
                         torpedo.toBeRemoved = true;
-                        playSound(enemyBossExplosionSound);
+                        playSound(resourceManager.getSound("enemyBossExplosion"));
                     } else {
                         enemyHits.add(new EnemyHit(torpedo.x - HIT_FRAME_CENTER, torpedo.y - HIT_FRAME_HEIGHT, enemyBoss.vX, enemyBoss.vY));
                         torpedo.toBeRemoved = true;
-                        playSound(enemyHitSound);
+                        playSound(resourceManager.getSound("enemyHit"));
                     }
                 }
             }
@@ -770,11 +667,11 @@ public class SpaceFXView extends StackPane {
                         levelKills++;
                         enemyBoss.toBeRemoved = true;
                         bigTorpedo.toBeRemoved = true;
-                        playSound(enemyBossExplosionSound);
+                        playSound(resourceManager.getSound("enemyBossExplosion"));
                     } else {
                         enemyHits.add(new EnemyHit(bigTorpedo.x - HIT_FRAME_CENTER, bigTorpedo.y - HIT_FRAME_HEIGHT, enemyBoss.vX, enemyBoss.vY));
                         bigTorpedo.toBeRemoved = true;
-                        playSound(enemyHitSound);
+                        playSound(resourceManager.getSound("enemyHit"));
                     }
                 }
             }
@@ -789,7 +686,7 @@ public class SpaceFXView extends StackPane {
                     levelKills++;
                     enemyBoss.toBeRemoved = true;
                     rocket.toBeRemoved = true;
-                    playSound(enemyBossExplosionSound);
+                    playSound(resourceManager.getSound("enemyBossExplosion"));
                 }
             }
 
@@ -805,13 +702,13 @@ public class SpaceFXView extends StackPane {
                 if (hit) {
                     if (spaceShip.shield) {
                         enemyBossExplosions.add(new EnemyBossExplosion(enemyBoss.x - ENEMY_BOSS_EXPLOSION_FRAME_WIDTH * 0.125, enemyBoss.y - ENEMY_BOSS_EXPLOSION_FRAME_HEIGHT * 0.125, enemyBoss.vX, enemyBoss.vY, 0.5));
-                        //playSound(enemyBossExplosionSound);
+                        //playSound(resourceManager.getSound("enemyBossExplosion"));
                     } else {
                         spaceShipExplosion.countX = 0;
                         spaceShipExplosion.countY = 0;
                         spaceShipExplosion.x = spaceShip.x - SPACESHIP_EXPLOSION_FRAME_WIDTH;
                         spaceShipExplosion.y = spaceShip.y - SPACESHIP_EXPLOSION_FRAME_HEIGHT;
-                        playSound(spaceShipExplosionSound);
+                        playSound(resourceManager.getSound("spaceShipExplosion"));
                         hasBeenHit = true;
                         noOfLifes--;
                         if (0 == noOfLifes) {
@@ -849,11 +746,11 @@ public class SpaceFXView extends StackPane {
                         levelKills = 0;
                         nextLevel();
                         torpedo.toBeRemoved = true;
-                        playSound(levelBossExplosionSound);
+                        playSound(resourceManager.getSound("levelBossExplosion"));
                     } else {
                         enemyHits.add(new EnemyHit(torpedo.x - HIT_FRAME_CENTER, torpedo.y - HIT_FRAME_HEIGHT, levelBoss.vX, levelBoss.vY));
                         torpedo.toBeRemoved = true;
-                        playSound(enemyHitSound);
+                        playSound(resourceManager.getSound("enemyHit"));
                     }
                 }
             }
@@ -871,11 +768,11 @@ public class SpaceFXView extends StackPane {
                         levelKills = 0;
                         nextLevel();
                         bigTorpedo.toBeRemoved = true;
-                        playSound(levelBossExplosionSound);
+                        playSound(resourceManager.getSound("levelBossExplosion"));
                     } else {
                         enemyHits.add(new EnemyHit(bigTorpedo.x - HIT_FRAME_CENTER, bigTorpedo.y - HIT_FRAME_HEIGHT, levelBoss.vX, levelBoss.vY));
                         bigTorpedo.toBeRemoved = true;
-                        playSound(enemyHitSound);
+                        playSound(resourceManager.getSound("enemyHit"));
                     }
                 }
             }
@@ -894,11 +791,11 @@ public class SpaceFXView extends StackPane {
                         levelKills = 0;
                         nextLevel();
                         rocket.toBeRemoved = true;
-                        playSound(levelBossExplosionSound);
+                        playSound(resourceManager.getSound("levelBossExplosion"));
                     } else {
                         enemyHits.add(new EnemyHit(rocket.x - HIT_FRAME_CENTER, rocket.y - HIT_FRAME_HEIGHT, levelBoss.vX, levelBoss.vY));
                         rocket.toBeRemoved = true;
-                        playSound(enemyHitSound);
+                        playSound(resourceManager.getSound("enemyHit"));
                     }
                 }
             }
@@ -924,14 +821,14 @@ public class SpaceFXView extends StackPane {
                             levelBossActive = false;
                             levelKills = 0;
                             nextLevel();
-                            playSound(levelBossExplosionSound);
+                            playSound(resourceManager.getSound("levelBossExplosion"));
                         }
                     } else {
                         spaceShipExplosion.countX = 0;
                         spaceShipExplosion.countY = 0;
                         spaceShipExplosion.x = spaceShip.x - SPACESHIP_EXPLOSION_FRAME_WIDTH;
                         spaceShipExplosion.y = spaceShip.y - SPACESHIP_EXPLOSION_FRAME_HEIGHT;
-                        playSound(spaceShipExplosionSound);
+                        playSound(resourceManager.getSound("spaceShipExplosion"));
                         hasBeenHit = true;
                         noOfLifes--;
                         if (0 == noOfLifes) {
@@ -966,16 +863,16 @@ public class SpaceFXView extends StackPane {
             if (hit) {
                 if (bonus instanceof LifeUp) {
                     if (noOfLifes <= NO_OF_LIFES - 1) { noOfLifes++; }
-                    playSound(lifeUpSound);
+                    playSound(resourceManager.getSound("lifeUp"));
                 } else if (bonus instanceof ShieldUp) {
                     if (noOfShields <= NO_OF_SHIELDS - 1) { noOfShields++; }
-                    playSound(shieldUpSound);
+                    playSound(resourceManager.getSound("shieldUp"));
                 } else if (bonus instanceof BigTorpedoBonus) {
                     bigTorpedosEnabled = true;
-                    playSound(bonusSound);
+                    playSound(resourceManager.getSound("bonus"));
                 } else if (bonus instanceof StarburstBonus) {
                     starburstEnabled = true;
-                    playSound(bonusSound);
+                    playSound(resourceManager.getSound("bonus"));
                 }
                 upExplosions.add(new UpExplosion(bonus.cX - UP_EXPLOSION_FRAME_CENTER, bonus.cY - UP_EXPLOSION_FRAME_CENTER, bonus.vX, bonus.vY, 1.0));
                 bonus.toBeRemoved = true;
@@ -1084,7 +981,7 @@ public class SpaceFXView extends StackPane {
         // Draw AsteroidExplosions
         for (AsteroidExplosion asteroidExplosion : asteroidExplosions) {
             asteroidExplosion.update();
-            ctx.drawImage(asteroidExplosionImg, asteroidExplosion.countX * ASTEROID_EXPLOSION_FRAME_WIDTH, asteroidExplosion.countY * ASTEROID_EXPLOSION_FRAME_HEIGHT,
+            ctx.drawImage(resourceManager.getImage("asteroidExplosion"), asteroidExplosion.countX * ASTEROID_EXPLOSION_FRAME_WIDTH, asteroidExplosion.countY * ASTEROID_EXPLOSION_FRAME_HEIGHT,
                           ASTEROID_EXPLOSION_FRAME_WIDTH, ASTEROID_EXPLOSION_FRAME_HEIGHT, asteroidExplosion.x, asteroidExplosion.y,
                           ASTEROID_EXPLOSION_FRAME_WIDTH * asteroidExplosion.scale, ASTEROID_EXPLOSION_FRAME_HEIGHT * asteroidExplosion.scale);
         }
@@ -1092,7 +989,7 @@ public class SpaceFXView extends StackPane {
         // Draw RocketExplosions
         for (RocketExplosion rocketExplosion : rocketExplosions) {
             rocketExplosion.update();
-            ctx.drawImage(rocketExplosionImg, rocketExplosion.countX * ROCKET_EXPLOSION_FRAME_WIDTH, rocketExplosion.countY * ROCKET_EXPLOSION_FRAME_HEIGHT, ROCKET_EXPLOSION_FRAME_WIDTH, ROCKET_EXPLOSION_FRAME_HEIGHT, rocketExplosion.x, rocketExplosion.y, ROCKET_EXPLOSION_FRAME_WIDTH * rocketExplosion.scale,
+            ctx.drawImage(resourceManager.getImage("rocketExplosion"), rocketExplosion.countX * ROCKET_EXPLOSION_FRAME_WIDTH, rocketExplosion.countY * ROCKET_EXPLOSION_FRAME_HEIGHT, ROCKET_EXPLOSION_FRAME_WIDTH, ROCKET_EXPLOSION_FRAME_HEIGHT, rocketExplosion.x, rocketExplosion.y, ROCKET_EXPLOSION_FRAME_WIDTH * rocketExplosion.scale,
                           ROCKET_EXPLOSION_FRAME_HEIGHT * rocketExplosion.scale);
         }
 
@@ -1122,14 +1019,14 @@ public class SpaceFXView extends StackPane {
         // Draw UpExplosions
         for (UpExplosion upExplosion : upExplosions) {
             upExplosion.update();
-            ctx.drawImage(upExplosionImg, upExplosion.countX * UP_EXPLOSION_FRAME_WIDTH, upExplosion.countY * UP_EXPLOSION_FRAME_HEIGHT, UP_EXPLOSION_FRAME_WIDTH, UP_EXPLOSION_FRAME_HEIGHT, upExplosion.x, upExplosion.y,
+            ctx.drawImage(resourceManager.getImage("upExplosion"), upExplosion.countX * UP_EXPLOSION_FRAME_WIDTH, upExplosion.countY * UP_EXPLOSION_FRAME_HEIGHT, UP_EXPLOSION_FRAME_WIDTH, UP_EXPLOSION_FRAME_HEIGHT, upExplosion.x, upExplosion.y,
                           UP_EXPLOSION_FRAME_WIDTH * upExplosion.scale, UP_EXPLOSION_FRAME_HEIGHT * upExplosion.scale);
         }
 
         // Draw Hits
         for (Hit hit : hits) {
             hit.update();
-            ctx.drawImage(hitImg, hit.countX * HIT_FRAME_WIDTH, hit.countY * HIT_FRAME_HEIGHT, HIT_FRAME_WIDTH, HIT_FRAME_HEIGHT, hit.x, hit.y, HIT_FRAME_WIDTH, HIT_FRAME_HEIGHT);
+            ctx.drawImage(resourceManager.getImage("hit"), hit.countX * HIT_FRAME_WIDTH, hit.countY * HIT_FRAME_HEIGHT, HIT_FRAME_WIDTH, HIT_FRAME_HEIGHT, hit.x, hit.y, HIT_FRAME_WIDTH, HIT_FRAME_HEIGHT);
         }
 
         // Draw EnemyBoss Hits
@@ -1143,7 +1040,7 @@ public class SpaceFXView extends StackPane {
             // Draw Spaceship or it's explosion
             if (hasBeenHit) {
                 spaceShipExplosion.update();
-                ctx.drawImage(spaceShipExplosionImg, spaceShipExplosion.countX * SPACESHIP_EXPLOSION_FRAME_WIDTH, spaceShipExplosion.countY * SPACESHIP_EXPLOSION_FRAME_HEIGHT,
+                ctx.drawImage(resourceManager.getImage("spaceShipExplosion"), spaceShipExplosion.countX * SPACESHIP_EXPLOSION_FRAME_WIDTH, spaceShipExplosion.countY * SPACESHIP_EXPLOSION_FRAME_HEIGHT,
                               SPACESHIP_EXPLOSION_FRAME_WIDTH, SPACESHIP_EXPLOSION_FRAME_HEIGHT, spaceShip.x - SPACESHIP_EXPLOSION_FRAME_CENTER, spaceShip.y - SPACESHIP_EXPLOSION_FRAME_CENTER,
                               SPACESHIP_EXPLOSION_FRAME_WIDTH, SPACESHIP_EXPLOSION_FRAME_HEIGHT);
                 spaceShip.respawn();
@@ -1154,11 +1051,11 @@ public class SpaceFXView extends StackPane {
                 ctx.save();
                 ctx.setGlobalAlpha(spaceShip.isVulnerable ? 1.0 : 0.5);
                 if (spaceShip.vY < 0) {
-                    ctx.drawImage(spaceshipUpImg,spaceShip.x - spaceShip.radius, spaceShip.y - spaceShip.radius);
+                    ctx.drawImage(resourceManager.getImage("spaceshipUp"),spaceShip.x - spaceShip.radius, spaceShip.y - spaceShip.radius);
                 } else if (spaceShip.vY > 0) {
-                    ctx.drawImage(spaceshipDownImg,spaceShip.x - spaceShip.radius, spaceShip.y - spaceShip.radius);
+                    ctx.drawImage(resourceManager.getImage("spaceshipDown"),spaceShip.x - spaceShip.radius, spaceShip.y - spaceShip.radius);
                 } else {
-                    ctx.drawImage(spaceshipImg,spaceShip.x - spaceShip.radius, spaceShip.y - spaceShip.radius);
+                    ctx.drawImage(resourceManager.getImage("spaceship"),spaceShip.x - spaceShip.radius, spaceShip.y - spaceShip.radius);
                 }
 
                 ctx.restore();
@@ -1175,7 +1072,7 @@ public class SpaceFXView extends StackPane {
                         ctx.fillRect(SHIELD_INDICATOR_X, SHIELD_INDICATOR_Y + mobileOffsetY, SHIELD_INDICATOR_WIDTH - SHIELD_INDICATOR_WIDTH * delta / DEFLECTOR_SHIELD_TIME,
                                      SHIELD_INDICATOR_HEIGHT);
                         ctx.setGlobalAlpha(RND.nextDouble() * 0.5 + 0.1);
-                        ctx.drawImage(deflectorShieldImg, spaceShip.x - deflectorShieldRadius, spaceShip.y - deflectorShieldRadius);
+                        ctx.drawImage(resourceManager.getImage("deflectorShield"), spaceShip.x - deflectorShieldRadius, spaceShip.y - deflectorShieldRadius);
                         ctx.setGlobalAlpha(1);
                     }
                 }
@@ -1202,27 +1099,27 @@ public class SpaceFXView extends StackPane {
 
             // Draw lifes
             for (int i = 0 ; i < noOfLifes ; i++) {
-                ctx.drawImage(miniSpaceshipImg, i * miniSpaceshipImg.getWidth() + 10, 20 + mobileOffsetY);
+                ctx.drawImage(resourceManager.getImage("miniSpaceship"), i * resourceManager.getImage("miniSpaceship").getWidth() + 10, 20 + mobileOffsetY);
             }
 
             // Draw shields
             for (int i = 0 ; i < noOfShields ; i++) {
-                ctx.drawImage(miniDeflectorShieldImg, WIDTH - i * (miniDeflectorShieldImg.getWidth() + 5), 20 + mobileOffsetY);
+                ctx.drawImage(resourceManager.getImage("miniDeflectorShield"), WIDTH - i * (resourceManager.getImage("miniDeflectorShield").getWidth() + 5), 20 + mobileOffsetY);
             }
 
             // Draw bigTorpedo and starburst icon
             if (starburstEnabled) {
-                ctx.drawImage(miniStarburstBonusImg, 10, 40 + mobileOffsetY);
+                ctx.drawImage(resourceManager.getImage("miniStarburstBonus"), 10, 40 + mobileOffsetY);
             } else if (bigTorpedosEnabled) {
-                ctx.drawImage(miniBigTorpedoBonusImg, 10, 40 + mobileOffsetY);
+                ctx.drawImage(resourceManager.getImage("miniBigTorpedoBonus"), 10, 40 + mobileOffsetY);
             }
         }
 
         // Draw Buttons
         if (SHOW_BUTTONS) {
-            ctx.drawImage(torpedoButtonImg, TORPEDO_BUTTON_X, TORPEDO_BUTTON_Y);
-            ctx.drawImage(rocketButtonImg, ROCKET_BUTTON_X, ROCKET_BUTTON_Y);
-            ctx.drawImage(shieldButtonImg, SHIELD_BUTTON_X, SHIELD_BUTTON_Y);
+            ctx.drawImage(resourceManager.getImage("torpedoButton"), TORPEDO_BUTTON_X, TORPEDO_BUTTON_Y);
+            ctx.drawImage(resourceManager.getImage("rocketButton"), ROCKET_BUTTON_X, ROCKET_BUTTON_Y);
+            ctx.drawImage(resourceManager.getImage("shieldButton"), SHIELD_BUTTON_X, SHIELD_BUTTON_Y);
         }
 
         // Remove sprites
@@ -1259,32 +1156,32 @@ public class SpaceFXView extends StackPane {
         if (starburstEnabled) {
             fireStarburst();
         } else if (bigTorpedosEnabled) {
-            bigTorpedos.add(new BigTorpedo(bigTorpedoImg, x, y, 0, -BIG_TORPEDO_SPEED * 2.333333, 45));
+            bigTorpedos.add(new BigTorpedo(resourceManager.getImage("bigTorpedo"), x, y, 0, -BIG_TORPEDO_SPEED * 2.333333, 45));
         } else {
-            torpedos.add(new Torpedo(torpedoImg, x, y));
+            torpedos.add(new Torpedo(resourceManager.getImage("torpedo"), x, y));
         }
-        playSound(laserSound);
+        playSound(resourceManager.getSound("laser"));
     }
 
     private void spawnBigTorpedo(final double x, final double y) {
-        bigTorpedos.add(new BigTorpedo(bigTorpedoImg, x, y, 0, -BIG_TORPEDO_SPEED * 2.333333, 45));
-        playSound(laserSound);
+        bigTorpedos.add(new BigTorpedo(resourceManager.getImage("bigTorpedo"), x, y, 0, -BIG_TORPEDO_SPEED * 2.333333, 45));
+        playSound(resourceManager.getSound("laser"));
     }
 
     private void spawnRocket(final double x, final double y) {
-        rockets.add(new Rocket(rocketImg, x, y));
-        playSound(rocketLaunchSound);
+        rockets.add(new Rocket(resourceManager.getImage("rocket"), x, y));
+        playSound(resourceManager.getSound("rocketLaunch"));
     }
 
     private void spawnEnemyTorpedo(final double x, final double y, final double vX, final double vY) {
         double vFactor = ENEMY_TORPEDO_SPEED / Math.abs(vY); // make sure the speed is always the defined one
         enemyTorpedos.add(new EnemyTorpedo(level.getEnemyTorpedoImg(), x, y, vFactor * vX, vFactor * vY));
-        playSound(enemyLaserSound);
+        playSound(resourceManager.getSound("enemyLaser"));
     }
 
     private void spawnEnemyBomb(final double x, final double y) {
         enemyBombs.add(new EnemyBomb(level.getEnemyBombImg(), x, y, 0, ENEMY_BOMB_SPEED));
-        playSound(enemyBombSound);
+        playSound(resourceManager.getSound("enemyBomb"));
     }
 
     private void spawnEnemyBoss(final SpaceShip spaceShip) {
@@ -1299,20 +1196,20 @@ public class SpaceFXView extends StackPane {
     }
 
     private void spawnShieldUp() {
-        bonuses.add(new ShieldUp(shieldUpImg));
+        bonuses.add(new ShieldUp(resourceManager.getImage("shieldUp")));
     }
 
     private void spawnLifeUp() {
-        bonuses.add(new LifeUp(lifeUpImg));
+        bonuses.add(new LifeUp(resourceManager.getImage("lifeUp")));
     }
 
     private void spawnBigTorpedoBonus() {
-        bonuses.add(new BigTorpedoBonus(bigTorpedoBonusImg));
+        bonuses.add(new BigTorpedoBonus(resourceManager.getImage("bigTorpedoBonus")));
     }
 
     private void spawnStarburstBonus() {
         if (level.equals(level1)) { return; }
-        bonuses.add(new StarburstBonus(starburstBonusImg));
+        bonuses.add(new StarburstBonus(resourceManager.getImage("starburstBonus")));
     }
 
     private void spawnWave() {
@@ -1384,28 +1281,28 @@ public class SpaceFXView extends StackPane {
     private void spawnEnemyBossTorpedo(final double x, final double y, final double vX, final double vY) {
         double factor = ENEMY_BOSS_TORPEDO_SPEED / Math.abs(vY); // make sure the speed is always the defined one
         enemyBossTorpedos.add(new EnemyBossTorpedo(level.getEnemyBossTorpedoImg(), x, y, factor * vX, factor * vY));
-        playSound(enemyLaserSound);
+        playSound(resourceManager.getSound("enemyLaser"));
     }
 
     private void spawnEnemyBossRocket(final double x, final double y) {
         enemyBossRockets.add(new EnemyBossRocket(spaceShip, level.getEnemyBossRocketImg(), x, y));
-        playSound(rocketLaunchSound);
+        playSound(resourceManager.getSound("rocketLaunch"));
     }
 
     private void spawnLevelBossTorpedo(final double x, final double y, final double vX, final double vY, final double r) {
         double factor = LEVEL_BOSS_TORPEDO_SPEED / Math.abs(vY); // make sure the speed is always the defined one
         levelBossTorpedos.add(new LevelBossTorpedo(level.getLevelBossTorpedoImg(), x, y, factor * vX, factor * vY, r));
-        playSound(levelBossTorpedoSound);
+        playSound(resourceManager.getSound("levelBossTorpedo"));
     }
 
     private void spawnLevelBossRocket(final double x, final double y) {
         levelBossRockets.add(new LevelBossRocket(spaceShip, level.getLevelBossRocketImg(), x, y));
-        playSound(levelBossRocketSound);
+        playSound(resourceManager.getSound("levelBossRocket"));
     }
 
     private void spawnLevelBossBomb(final double x, final double y) {
         levelBossBombs.add(new LevelBossBomb(level.getLevelBossBombImg(), x, y, 0, LEVEL_BOSS_BOMB_SPEED));
-        playSound(levelBossBombSound);
+        playSound(resourceManager.getSound("levelBossBomb"));
     }
 
 
@@ -1432,11 +1329,11 @@ public class SpaceFXView extends StackPane {
         PauseTransition pauseBeforeGameOverScreen = new PauseTransition(Duration.millis(1000));
         pauseBeforeGameOverScreen.setOnFinished(e -> {
             ctx.clearRect(0, 0, WIDTH, HEIGHT);
-            ctx.drawImage(gameOverImg, 0, 0, WIDTH, HEIGHT);
+            ctx.drawImage(resourceManager.getImage("gameOverImg"), 0, 0, WIDTH, HEIGHT);
             ctx.setFill(SPACEFX_COLOR);
             ctx.setFont(Fonts.spaceBoy(SCORE_FONT_SIZE));
             ctx.fillText(Long.toString(score), scorePosX, HEIGHT * 0.25);
-            playSound(gameoverSound);
+            playSound(resourceManager.getSound("gameover"));
         });
         pauseBeforeGameOverScreen.play();
 
@@ -1445,7 +1342,7 @@ public class SpaceFXView extends StackPane {
             pauseInGameOverScreen.setOnFinished(e -> {
                 // Add player to hall of fame
                 ctx.clearRect(0, 0, WIDTH, HEIGHT);
-                ctx.drawImage(hallOfFameImg, 0, 0, WIDTH, HEIGHT);
+                ctx.drawImage(resourceManager.getImage("hallOfFameImg"), 0, 0, WIDTH, HEIGHT);
 
                 hallOfFameScreen = true;
                 Helper.enableNode(hallOfFameBox, true);
@@ -1470,7 +1367,7 @@ public class SpaceFXView extends StackPane {
     // Reinitialize game
     private void reInitGame() {
         ctx.clearRect(0, 0, WIDTH, HEIGHT);
-        ctx.drawImage(startImg, 0, 0, WIDTH, HEIGHT);
+        ctx.drawImage(resourceManager.getImage("startImg"), 0, 0, WIDTH, HEIGHT);
 
         Helper.enableNode(hallOfFameBox, false);
         gameOverScreen = false;
@@ -1533,7 +1430,7 @@ public class SpaceFXView extends StackPane {
 
     // Iterate through levels
     private void nextLevel() {
-        playSound(levelUpSound);
+        playSound(resourceManager.getSound("levelUp"));
         if (level3.equals(level)) {
             level = level1;
             return;
@@ -1582,7 +1479,7 @@ public class SpaceFXView extends StackPane {
         if (noOfShields > 0 && !spaceShip.shield) {
             lastShieldActivated = System.nanoTime();
             spaceShip.shield = true;
-            playSound(deflectorShieldSound);
+            playSound(resourceManager.getSound("deflectorShield"));
         }
     }
 
@@ -1611,11 +1508,11 @@ public class SpaceFXView extends StackPane {
         for (int i = 0 ; i < 5 ; i++) {
             vX = BIG_TORPEDO_SPEED * Math.cos(offset + angle);
             vY = BIG_TORPEDO_SPEED * Math.sin(offset + angle);
-            bigTorpedos.add(new BigTorpedo(bigTorpedoImg, x, y, vX * BIG_TORPEDO_SPEED, vY * BIG_TORPEDO_SPEED, Math.toDegrees(angle)));
+            bigTorpedos.add(new BigTorpedo(resourceManager.getImage("bigTorpedo"), x, y, vX * BIG_TORPEDO_SPEED, vY * BIG_TORPEDO_SPEED, Math.toDegrees(angle)));
             angle += angleStep;
         }
         lastStarBlast = System.nanoTime();
-        playSound(laserSound);
+        playSound(resourceManager.getSound("laser"));
     }
 
     public InitialDigit getDigit1() { return digit1; }
@@ -1739,7 +1636,7 @@ public class SpaceFXView extends StackPane {
                             levelKills++;
                             enemy.toBeRemoved = true;
                             torpedo.toBeRemoved = true;
-                            playSound(spaceShipExplosionSound);
+                            playSound(resourceManager.getSound("spaceShipExplosion"));
                         }
                     }
 
@@ -1752,7 +1649,7 @@ public class SpaceFXView extends StackPane {
                             levelKills++;
                             enemy.toBeRemoved = true;
                             bigTorpedo.toBeRemoved = true;
-                            playSound(spaceShipExplosionSound);
+                            playSound(resourceManager.getSound("spaceShipExplosion"));
                         }
                     }
 
@@ -1765,7 +1662,7 @@ public class SpaceFXView extends StackPane {
                             levelKills++;
                             enemy.toBeRemoved = true;
                             rocket.toBeRemoved = true;
-                            playSound(rocketExplosionSound);
+                            playSound(resourceManager.getSound("rocketExplosion"));
                         }
                     }
 
@@ -1780,13 +1677,13 @@ public class SpaceFXView extends StackPane {
                         if (hit) {
                             if (spaceShip.shield) {
                                 explosions.add(new Explosion(enemy.x - EXPLOSION_FRAME_WIDTH * 0.125, enemy.y - EXPLOSION_FRAME_HEIGHT * 0.125, enemy.vX, enemy.vY, 0.35));
-                                playSound(spaceShipExplosionSound);
+                                playSound(resourceManager.getSound("spaceShipExplosion"));
                             } else {
                                 spaceShipExplosion.countX = 0;
                                 spaceShipExplosion.countY = 0;
                                 spaceShipExplosion.x      = spaceShip.x - SPACESHIP_EXPLOSION_FRAME_WIDTH;
                                 spaceShipExplosion.y      = spaceShip.y - SPACESHIP_EXPLOSION_FRAME_HEIGHT;
-                                playSound(spaceShipExplosionSound);
+                                playSound(resourceManager.getSound("spaceShipExplosion"));
                                 hasBeenHit = true;
                                 noOfLifes--;
                                 if (0 == noOfLifes) {
@@ -1851,10 +1748,10 @@ public class SpaceFXView extends StackPane {
                 if (hit) {
                     toBeRemoved = true;
                     if (spaceShip.shield) {
-                        playSound(shieldHitSound);
+                        playSound(resourceManager.getSound("shieldHit"));
                     } else {
                         hasBeenHit = true;
-                        playSound(spaceShipExplosionSound);
+                        playSound(resourceManager.getSound("spaceShipExplosion"));
                         noOfLifes--;
                         if (0 == noOfLifes) {
                             gameOver();
@@ -1909,10 +1806,10 @@ public class SpaceFXView extends StackPane {
                 if (hit) {
                     toBeRemoved = true;
                     if (spaceShip.shield) {
-                        playSound(shieldHitSound);
+                        playSound(resourceManager.getSound("shieldHit"));
                     } else {
                         hasBeenHit = true;
-                        playSound(spaceShipExplosionSound);
+                        playSound(resourceManager.getSound("spaceShipExplosion"));
                         noOfLifes--;
                         if (0 == noOfLifes) {
                             gameOver();
@@ -1952,10 +1849,10 @@ public class SpaceFXView extends StackPane {
                 if (hit) {
                     toBeRemoved = true;
                     if (spaceShip.shield) {
-                        playSound(shieldHitSound);
+                        playSound(resourceManager.getSound("shieldHit"));
                     } else {
                         hasBeenHit = true;
-                        playSound(spaceShipExplosionSound);
+                        playSound(resourceManager.getSound("spaceShipExplosion"));
                         noOfLifes--;
                         if (0 == noOfLifes) {
                             gameOver();
@@ -2010,10 +1907,10 @@ public class SpaceFXView extends StackPane {
                 if (hit) {
                     toBeRemoved = true;
                     if (spaceShip.shield) {
-                        playSound(shieldHitSound);
+                        playSound(resourceManager.getSound("shieldHit"));
                     } else {
                         hasBeenHit = true;
-                        playSound(spaceShipExplosionSound);
+                        playSound(resourceManager.getSound("spaceShipExplosion"));
                         noOfLifes--;
                         if (0 == noOfLifes) {
                             gameOver();
@@ -2051,10 +1948,10 @@ public class SpaceFXView extends StackPane {
                 if (hit) {
                     toBeRemoved = true;
                     if (spaceShip.shield) {
-                        playSound(shieldHitSound);
+                        playSound(resourceManager.getSound("shieldHit"));
                     } else {
                         hasBeenHit = true;
-                        playSound(spaceShipExplosionSound);
+                        playSound(resourceManager.getSound("spaceShipExplosion"));
                         noOfLifes--;
                         if (0 == noOfLifes) {
                             gameOver();
