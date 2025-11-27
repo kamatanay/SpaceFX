@@ -150,13 +150,69 @@ public class SpawnManager {
     // Boss spawning
     public void spawnEnemyBoss() {
         if (levelBossActive || !SHOW_ENEMY_BOSS) { return; }
-        entityManager.getEnemyBosses().add(new EnemyBoss(spaceShip, gameStateManager.getLevel().getEnemyBossImg4(), RND.nextBoolean()));
+        EnemyBoss enemyBoss = new EnemyBoss(spaceShip, gameStateManager.getLevel().getEnemyBossImg4(), RND.nextBoolean());
+        
+        // Set weapon spawn callback
+        enemyBoss.setWeaponSpawnCallback(new EnemyBoss.WeaponSpawnCallback() {
+            @Override
+            public void spawnEnemyBossTorpedo(double x, double y, double vX, double vY) {
+                SpawnManager.this.spawnEnemyBossTorpedo(x, y, vX, vY);
+            }
+            
+            @Override
+            public void spawnEnemyBossRocket(double x, double y) {
+                SpawnManager.this.spawnEnemyBossRocket(x, y);
+            }
+        });
+        
+        // Set level for image updates
+        enemyBoss.setLevel(gameStateManager.getLevel());
+        
+        entityManager.getEnemyBosses().add(enemyBoss);
     }
     
     public void spawnLevelBoss() {
         if (levelBossActive) { return; }
         levelBossActive = true;
-        entityManager.getLevelBosses().add(new LevelBoss(spaceShip, gameStateManager.getLevel().getLevelBossImg(), true, true));
+        LevelBoss levelBoss = new LevelBoss(spaceShip, gameStateManager.getLevel().getLevelBossImg(), true, true);
+        
+        // Set weapon spawn callback
+        levelBoss.setWeaponSpawnCallback(new LevelBoss.WeaponSpawnCallback() {
+            @Override
+            public void spawnLevelBossTorpedo(double x, double y, double vX, double vY, double r) {
+                SpawnManager.this.spawnLevelBossTorpedo(x, y, vX, vY, r);
+            }
+            
+            @Override
+            public void spawnLevelBossRocket(double x, double y) {
+                SpawnManager.this.spawnLevelBossRocket(x, y);
+            }
+            
+            @Override
+            public void spawnLevelBossBomb(double x, double y) {
+                SpawnManager.this.spawnLevelBossBomb(x, y);
+            }
+        });
+        
+        // Set level change callback for level progression
+        levelBoss.setLevelChangeCallback(() -> gameStateManager.nextLevel());
+        
+        // Set bomb timing callback (delegating to SpawnManager's internal tracking)
+        levelBoss.setBombTimingCallback(new LevelBoss.BombTimingCallback() {
+            private long lastBombDropped = System.nanoTime();
+            
+            @Override
+            public long getLastBombDropped() {
+                return lastBombDropped;
+            }
+            
+            @Override
+            public void setLastBombDropped(long time) {
+                lastBombDropped = time;
+            }
+        });
+        
+        entityManager.getLevelBosses().add(levelBoss);
     }
     
     // Bonus spawning

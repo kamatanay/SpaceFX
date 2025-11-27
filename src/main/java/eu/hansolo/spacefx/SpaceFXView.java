@@ -347,11 +347,11 @@ public class SpaceFXView extends StackPane implements Wave.WaveEventListener, Co
         upExplosions                  = entityManager.getUpExplosions();
         enemyTorpedos                 = entityManager.getEnemyTorpedos();
         enemyBombs                    = entityManager.getEnemyBombs();
-        enemyBossTorpedos             = new ArrayList<>();
-        enemyBossRockets              = new ArrayList<>();
-        levelBossTorpedos             = new ArrayList<>();
-        levelBossRockets              = new ArrayList<>();
-        levelBossBombs                = new ArrayList<>();
+        enemyBossTorpedos             = entityManager.getEnemyBossTorpedos();
+        enemyBossRockets              = entityManager.getEnemyBossRockets();
+        levelBossTorpedos             = entityManager.getLevelBossTorpedos();
+        levelBossRockets              = entityManager.getLevelBossRockets();
+        levelBossBombs                = entityManager.getLevelBossBombs();
         levelBossExplosions           = entityManager.getLevelBossExplosions();
         enemyBossExplosions           = entityManager.getEnemyBossExplosions();
         rocketExplosions              = entityManager.getRocketExplosions();
