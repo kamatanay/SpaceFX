@@ -69,6 +69,16 @@ import eu.hansolo.spacefx.entity.Player;
 import eu.hansolo.spacefx.entity.SpaceShip;
 import eu.hansolo.spacefx.entity.Sprite;
 import eu.hansolo.spacefx.entity.Star;
+import eu.hansolo.spacefx.weapon.BigTorpedo;
+import eu.hansolo.spacefx.weapon.EnemyBomb;
+import eu.hansolo.spacefx.weapon.EnemyBossRocket;
+import eu.hansolo.spacefx.weapon.EnemyBossTorpedo;
+import eu.hansolo.spacefx.weapon.EnemyTorpedo;
+import eu.hansolo.spacefx.weapon.LevelBossBomb;
+import eu.hansolo.spacefx.weapon.LevelBossRocket;
+import eu.hansolo.spacefx.weapon.LevelBossTorpedo;
+import eu.hansolo.spacefx.weapon.Rocket;
+import eu.hansolo.spacefx.weapon.Torpedo;
 
 //import static com.gluonhq.attach.util.Platform.isDesktop;
 //import static com.gluonhq.attach.util.Platform.isIOS;
@@ -1872,132 +1882,10 @@ public class SpaceFXView extends StackPane {
         }
     }
 
-    private class Torpedo extends Sprite {
-
-        public Torpedo(final Image image, final double x, final double y) {
-            super(image, x, y - image.getHeight(), 0, TORPEDO_SPEED);
-        }
-
-
-        @Override public void update() {
-            y -= vY;
-            if (y < -size) {
-                toBeRemoved = true;
-            }
-        }
-    }
-
-    private class BigTorpedo extends Sprite {
-
-        public BigTorpedo(final Image image, final double x, final double y, final double vX, final double vY, final double r) {
-            super(image, x, y, r, vX, vY);
-        }
-
-
-        @Override public void update() {
-            x += vX;
-            y += vY;
-            if (x < -width || x > WIDTH + width || y < -height || y > HEIGHT + height) {
-                toBeRemoved = true;
-            }
-        }
-    }
-
-    private class Rocket extends Sprite {
-        public double halfWidth;
-        public double halfHeight;
-
-
-        public Rocket(final Image image, final double x, final double y) {
-            super(image, x, y - image.getHeight(), 0, ROCKET_SPEED);
-            halfWidth  = width * 0.5;
-            halfHeight = height * 0.5;
-        }
-
-
-        @Override public void update() {
-            y -= vY;
-            if (y < -size) {
-                toBeRemoved = true;
-            }
-        }
-    }
+    // Torpedo, BigTorpedo, and Rocket classes moved to eu.hansolo.spacefx.weapon package
 
     // Enemy class moved to eu.hansolo.spacefx.entity.Enemy
-
-    private class EnemyTorpedo extends Sprite {
-
-        public EnemyTorpedo(final Image image, final double x, final double y, final double vX, final double vY) {
-            super(image, x - image.getWidth() / 2.0, y, vX, vY);
-        }
-
-
-        @Override public void update() {
-            x += vX;
-            y += vY;
-
-            if (spaceShip.isVulnerable && !hasBeenHit) {
-                boolean hit;
-                if (spaceShip.shield) {
-                    hit = isHitCircleCircle(x, y, radius, spaceShip.x, spaceShip.y, deflectorShieldRadius);
-                } else {
-                    hit = isHitCircleCircle(x, y, radius, spaceShip.x, spaceShip.y, spaceShip.radius);
-                }
-                if (hit) {
-                    toBeRemoved = true;
-                    if (spaceShip.shield) {
-                        playSound(shieldHitSound);
-                    } else {
-                        hasBeenHit = true;
-                        playSound(spaceShipExplosionSound);
-                        noOfLifes--;
-                        if (0 == noOfLifes) {
-                            gameOver();
-                        }
-                    }
-                }
-            } else if (x < 0 || x > WIDTH || y < 0 || y > HEIGHT) {
-                toBeRemoved = true;
-            }
-        }
-    }
-
-    private class EnemyBomb extends Sprite {
-
-        public EnemyBomb(final Image image, final double x, final double y, final double vX, final double vY) {
-            super(image, x - image.getWidth() / 2.0, y, vX, vY);
-        }
-
-
-        @Override public void update() {
-            x += vX;
-            y += vY;
-
-            if (spaceShip.isVulnerable && !hasBeenHit) {
-                boolean hit;
-                if (spaceShip.shield) {
-                    hit = isHitCircleCircle(x, y, radius, spaceShip.x, spaceShip.y, deflectorShieldRadius);
-                } else {
-                    hit = isHitCircleCircle(x, y, radius, spaceShip.x, spaceShip.y, spaceShip.radius);
-                }
-                if (hit) {
-                    toBeRemoved = true;
-                    if (spaceShip.shield) {
-                        playSound(shieldHitSound);
-                    } else {
-                        hasBeenHit = true;
-                        playSound(spaceShipExplosionSound);
-                        noOfLifes--;
-                        if (0 == noOfLifes) {
-                            gameOver();
-                        }
-                    }
-                }
-            } else if (x < 0 || x > WIDTH || y < 0 || y > HEIGHT) {
-                toBeRemoved = true;
-            }
-        }
-    }
+    // Enemy weapon classes moved to eu.hansolo.spacefx.weapon package
 
     // EnemyBoss class moved to eu.hansolo.spacefx.entity.EnemyBoss
 
