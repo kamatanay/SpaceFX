@@ -65,6 +65,7 @@ import eu.hansolo.spacefx.bonus.LifeUp;
 import eu.hansolo.spacefx.bonus.ShieldUp;
 import eu.hansolo.spacefx.bonus.StarburstBonus;
 import eu.hansolo.spacefx.manager.CollisionManager;
+import eu.hansolo.spacefx.manager.EntityManager;
 import eu.hansolo.spacefx.manager.ResourceManager;
 import eu.hansolo.spacefx.manager.SoundManager;
 import eu.hansolo.spacefx.effect.AsteroidExplosion;
@@ -110,6 +111,7 @@ public class SpaceFXView extends StackPane {
     private              ResourceManager            resourceManager;
     private              SoundManager               soundManager;
     private              CollisionManager           collisionManager;
+    private              EntityManager              entityManager;
     private              Task<Boolean>              initTask;
     private              Level1                     level1;
     private              Level2                     level2;
@@ -204,6 +206,7 @@ public class SpaceFXView extends StackPane {
         soundManager            = SoundManager.getInstance(resourceManager.getMusic("menuTheme"), 
                                                            resourceManager.getMusic("gameTheme"));
         collisionManager        = CollisionManager.getInstance();
+        entityManager           = EntityManager.getInstance();
         
         gameSoundTheme          = resourceManager.getMusic("gameTheme");
         soundTheme              = resourceManager.getMusic("menuTheme");
@@ -325,30 +328,31 @@ public class SpaceFXView extends StackPane {
             shipTouchArea.setCenterX(spaceShip.x);
             shipTouchArea.setCenterY(spaceShip.y);
         });
+        // Entity lists now managed by EntityManager
         waves                         = new ArrayList<>();
         wavesToRemove                 = new ArrayList<>();
-        enemyBosses                   = new ArrayList<>();
-        levelBosses                   = new ArrayList<>();
-        bonuses                       = new ArrayList<>();
-        rockets                       = new ArrayList<>();
-        torpedos                      = new ArrayList<>();
-        bigTorpedos                   = new ArrayList<>();
-        enemyRocketExplosions         = new ArrayList<>();
-        explosions                    = new ArrayList<>();
-        asteroidExplosions            = new ArrayList<>();
-        upExplosions                  = new ArrayList<>();
-        enemyTorpedos                 = new ArrayList<>();
-        enemyBombs                    = new ArrayList<>();
-        enemyBossTorpedos             = new ArrayList<>();
-        enemyBossRockets              = new ArrayList<>();
-        levelBossTorpedos             = new ArrayList<>();
-        levelBossRockets              = new ArrayList<>();
-        levelBossBombs                = new ArrayList<>();
-        levelBossExplosions           = new ArrayList<>();
-        enemyBossExplosions           = new ArrayList<>();
-        rocketExplosions              = new ArrayList<>();
-        hits                          = new ArrayList<>();
-        enemyHits                     = new ArrayList<>();
+        enemyBosses                   = entityManager.getEnemyBosses();
+        levelBosses                   = entityManager.getLevelBosses();
+        bonuses                       = entityManager.getBonuses();
+        rockets                       = entityManager.getRockets();
+        torpedos                      = entityManager.getTorpedos();
+        bigTorpedos                   = entityManager.getBigTorpedos();
+        enemyRocketExplosions         = entityManager.getEnemyRocketExplosions();
+        explosions                    = entityManager.getExplosions();
+        asteroidExplosions            = entityManager.getAsteroidExplosions();
+        upExplosions                  = entityManager.getUpExplosions();
+        enemyTorpedos                 = entityManager.getEnemyTorpedos();
+        enemyBombs                    = entityManager.getEnemyBombs();
+        enemyBossTorpedos             = new ArrayList<>();  // TODO: Extract inner class first
+        enemyBossRockets              = new ArrayList<>();  // TODO: Extract inner class first
+        levelBossTorpedos             = new ArrayList<>();  // TODO: Extract inner class first
+        levelBossRockets              = new ArrayList<>();  // TODO: Extract inner class first
+        levelBossBombs                = new ArrayList<>();  // TODO: Extract inner class first
+        levelBossExplosions           = entityManager.getLevelBossExplosions();
+        enemyBossExplosions           = entityManager.getEnemyBossExplosions();
+        rocketExplosions              = entityManager.getRocketExplosions();
+        hits                          = entityManager.getHits();
+        enemyHits                     = entityManager.getEnemyHits();
         score                         = 0;
         levelKills                    = 0;
         kills                         = 0;
