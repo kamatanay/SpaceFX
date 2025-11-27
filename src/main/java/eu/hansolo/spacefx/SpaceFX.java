@@ -16,10 +16,10 @@
 
 package eu.hansolo.spacefx;
 
+import eu.hansolo.spacefx.manager.InputHandler;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.scene.Scene;
-import javafx.scene.input.KeyCode;
 import javafx.stage.Stage;
 
 //import static com.gluonhq.attach.util.Platform.isDesktop;
@@ -29,15 +29,11 @@ import static eu.hansolo.spacefx.Config.WIDTH;
 
 public class SpaceFX extends Application {
     private static final boolean IS_BROWSER = false;
-    private              boolean torpedoArmed;
-    private              boolean rocketArmed;
-    private              boolean shieldArmed;
-    private              SpaceFXView view;
+    private              SpaceFXView     view;
+    private              InputHandler    inputHandler;
 
     @Override public void init() {
-        torpedoArmed = true;
-        rocketArmed  = true;
-        shieldArmed  = true;
+        // Input handling now managed by InputHandler
     }
 
     @Override public void start(Stage stage) {
@@ -46,104 +42,9 @@ public class SpaceFX extends Application {
         //scene.getStylesheets().add(SpaceFX.class.getResource(isDesktop() ? "spacefx.css" : "spacefx-mobile.css").toExternalForm());
         scene.getStylesheets().add(SpaceFX.class.getResource("spacefx.css").toExternalForm());
 
-        // Setup key listener
-        //if (isDesktop()) {
-            scene.setOnKeyPressed(e -> {
-                if (view.isRunning()) {
-                    switch (e.getCode()) {
-                        case UP:
-                            view.decreaseSpaceShipVy();
-                            break;
-                        case RIGHT:
-                            view.increaseSpaceShipVx();
-                            break;
-                        case DOWN:
-                            view.increaseSpaceShipVy();
-                            break;
-                        case LEFT:
-                            view.decreaseSpaceShipVx();
-                            break;
-                        case S:
-                            if (shieldArmed) {
-                                view.activateSpaceShipShield();
-                                shieldArmed = false;
-                            }
-                            break;
-                        case R:
-                            if (rocketArmed) {
-                                view.fireSpaceShipRocket();
-                                rocketArmed = false;
-                            }
-                            break;
-                        case SPACE:
-                            if (torpedoArmed) {
-                                view.fireSpaceShipWeapon();
-                                torpedoArmed = false;
-                            }
-                            break;
-                    }
-                } else if (view.isHallOfFameScreen()) {
-                    switch (e.getCode()) {
-                        case UP:
-                            if (view.getDigit1().isSelected()) { view.getDigit1().up(); }
-                            if (view.getDigit2().isSelected()) { view.getDigit2().up(); }
-                            break;
-                        case RIGHT:
-                            if (view.getDigit1().isSelected()) {
-                                view.getDigit2().setSelected(true);
-                            }
-                            break;
-                        case DOWN:
-                            if (view.getDigit1().isSelected()) { view.getDigit1().down(); }
-                            if (view.getDigit2().isSelected()) { view.getDigit2().down(); }
-                            break;
-                        case LEFT:
-                            if (view.getDigit2().isSelected()) {
-                                view.getDigit1().setSelected(true);
-                            }
-                            break;
-                        case SPACE:
-                            view.storePlayer();
-                            break;
-                    }
-                } else if (e.getCode() == KeyCode.P && view.isReadyToStart()) {
-                    view.startGame();
-                }
-            });
-            scene.setOnKeyReleased(e -> {
-                if (view.isRunning()) {
-                    switch (e.getCode()) {
-                        case UP:
-                            view.stopSpaceShipVy();
-                            break;
-                        case RIGHT:
-                            view.stopSpaceShipVx();
-                            break;
-                        case DOWN:
-                            view.stopSpaceShipVy();
-                            break;
-                        case LEFT:
-                            view.stopSpaceShipVx();
-                            break;
-                        case S:
-                            shieldArmed = true;
-                            break;
-                        case R:
-                            rocketArmed = true;
-                            break;
-                        case SPACE:
-                            torpedoArmed = true;
-                            break;
-                    }
-                }
-            });
-        //}  else {
-        //    scene.setOnMousePressed(e -> {
-        //        if (!view.isRunning() && view.isReadToStart()) {
-        //            view.startGame();
-        //        }
-        //    });
-        //}       
+        // Setup input handling via InputHandler
+        inputHandler = new InputHandler(view);
+        inputHandler.setupKeyboardHandlers(scene);
 
         //stage.setMaximized(!isDesktop());
         stage.setScene(scene);

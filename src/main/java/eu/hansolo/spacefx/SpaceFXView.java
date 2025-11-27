@@ -66,6 +66,7 @@ import eu.hansolo.spacefx.bonus.ShieldUp;
 import eu.hansolo.spacefx.bonus.StarburstBonus;
 import eu.hansolo.spacefx.manager.CollisionManager;
 import eu.hansolo.spacefx.manager.EntityManager;
+import eu.hansolo.spacefx.manager.InputHandler;
 import eu.hansolo.spacefx.manager.ResourceManager;
 import eu.hansolo.spacefx.manager.SoundManager;
 import eu.hansolo.spacefx.effect.AsteroidExplosion;
@@ -112,6 +113,7 @@ public class SpaceFXView extends StackPane {
     private              SoundManager               soundManager;
     private              CollisionManager           collisionManager;
     private              EntityManager              entityManager;
+    private              InputHandler               inputHandler;
     private              Task<Boolean>              initTask;
     private              Level1                     level1;
     private              Level2                     level2;
@@ -195,7 +197,6 @@ public class SpaceFXView extends StackPane {
     private              AnimationTimer             timer;
     private              AnimationTimer             screenTimer;
     private              Circle                     shipTouchArea;
-    private              EventHandler<TouchEvent>   touchHandler;
 
 
     // ******************** Constructor ***************************************
@@ -207,6 +208,7 @@ public class SpaceFXView extends StackPane {
                                                            resourceManager.getMusic("gameTheme"));
         collisionManager        = CollisionManager.getInstance();
         entityManager           = EntityManager.getInstance();
+        inputHandler            = new InputHandler(this);
         
         gameSoundTheme          = resourceManager.getMusic("gameTheme");
         soundTheme              = resourceManager.getMusic("menuTheme");
@@ -229,7 +231,7 @@ public class SpaceFXView extends StackPane {
         pane.setBackground(new Background(new BackgroundFill(Color.BLACK, CornerRadii.EMPTY, Insets.EMPTY)));
 
         if (SHOW_BUTTONS) {
-            canvas.addEventHandler(TouchEvent.TOUCH_PRESSED, touchHandler);
+            canvas.addEventHandler(TouchEvent.TOUCH_PRESSED, inputHandler.createTouchHandler());
             shipTouchArea.setOnTouchMoved(e -> {
                 spaceShip.x = e.getTouchPoint().getX();
                 spaceShip.y = e.getTouchPoint().getY();
@@ -421,29 +423,7 @@ public class SpaceFXView extends StackPane {
         };
 
         shipTouchArea = new Circle();
-
-        touchHandler = e -> {
-            EventType<TouchEvent>  type  = e.getEventType();
-            if (TouchEvent.TOUCH_PRESSED.equals(type)) {
-                if (SHOW_BUTTONS) {
-                    double x = e.getTouchPoint().getX();
-                    double y = e.getTouchPoint().getY();
-                    if (Helper.isInsideCircle(TORPEDO_BUTTON_CX, TORPEDO_BUTTON_CY, TORPEDO_BUTTON_R, x, y)) {
-                        spawnWeapon(spaceShip.x, spaceShip.y);
-                    } else if (Helper.isInsideCircle(ROCKET_BUTTON_CX, ROCKET_BUTTON_CY, ROCKET_BUTTON_R, x, y)) {
-                        if (rockets.size() < MAX_NO_OF_ROCKETS) {
-                            spawnRocket(spaceShip.x, spaceShip.y);
-                        }
-                    } else if (Helper.isInsideCircle(SHIELD_BUTTON_CX, SHIELD_BUTTON_CY, SHIELD_BUTTON_R, x, y)) {
-                        if (noOfShields > 0 && !spaceShip.shield) {
-                            lastShieldActivated = System.nanoTime();
-                            spaceShip.shield = true;
-                            playSound(resourceManager.getSound("deflectorShield"));
-                        }
-                    }
-                }
-            }
-        };
+        // Touch handling now managed by InputHandler
 
         initStars();
 
