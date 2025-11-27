@@ -103,11 +103,11 @@ sourceSets {
 }
 
 run {
-    inputs.property("moduleName", moduleName)
+    inputs.property("moduleName", application.mainModule)
     doFirst {
         jvmArgs = [
                 '--module-path', classpath.asPath,
-                '--module', mainClassName
+                '--module', "${application.mainModule.get()}/${application.mainClass.get()}"
         ]
         classpath = files()
     }

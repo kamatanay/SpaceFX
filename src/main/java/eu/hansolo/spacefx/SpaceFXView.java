@@ -60,6 +60,12 @@ import java.util.Random;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import eu.hansolo.spacefx.entity.AnimatedSprite;
+import eu.hansolo.spacefx.entity.Bonus;
+import eu.hansolo.spacefx.entity.Player;
+import eu.hansolo.spacefx.entity.Sprite;
+import eu.hansolo.spacefx.entity.Star;
+
 //import static com.gluonhq.attach.util.Platform.isDesktop;
 //import static com.gluonhq.attach.util.Platform.isIOS;
 import static eu.hansolo.spacefx.Config.*;
@@ -1383,7 +1389,7 @@ public class SpaceFXView extends StackPane {
             gameMediaPlayer.pause();
         }
 
-        boolean isInHallOfFame = score > hallOfFame.get(2).score;
+        boolean isInHallOfFame = score > hallOfFame.get(2).getScore();
 
         PauseTransition pauseBeforeGameOverScreen = new PauseTransition(Duration.millis(1000));
         pauseBeforeGameOverScreen.setOnFinished(e -> {
@@ -1463,13 +1469,13 @@ public class SpaceFXView extends StackPane {
 
     // Create Hall of Fame entry
     private HBox createHallOfFameEntry(final Player player) {
-        Label playerName  = new Label(player.name);
+        Label playerName  = new Label(player.getName());
         playerName.setTextFill(SPACEFX_COLOR);
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        Label playerScore = new Label(Long.toString(player.score));
+        Label playerScore = new Label(Long.toString(player.getScore()));
         playerScore.setTextFill(SPACEFX_COLOR);
         playerScore.setAlignment(Pos.CENTER_RIGHT);
 
@@ -1605,201 +1611,15 @@ public class SpaceFXView extends StackPane {
 
 
     // ******************** Space Object Classes ******************************
-    private abstract class Sprite {
-        protected final Random rnd;
-        public          Image   image;
-        public          double  x;
-        public          double  y;
-        public          double  r;
-        public          double  vX;
-        public          double  vY;
-        public          double  vR;
-        public          double  width;
-        public          double  height;
-        public          double  size;
-        public          double  radius;
-        public          boolean toBeRemoved;
+    // Sprite class moved to eu.hansolo.spacefx.entity.Sprite
 
+    // AnimatedSprite class moved to eu.hansolo.spacefx.entity.AnimatedSprite
 
-        public Sprite() {
-            this(null, 0, 0, 0, 0, 0, 0);
-        }
-        public Sprite(final Image image) {
-            this(image, 0, 0, 0, 0, 0, 0);
-        }
-        public Sprite(final Image image, final double x, final double y) {
-            this(image, x, y, 0, 0, 0, 0);
-        }
-        public Sprite(final Image image, final double x, final double y, final double vX, final double vY) {
-            this(image, x, y, 0, vX, vY, 0);
-        }
-        public Sprite(final Image image, final double x, final double y, final double r, final double vX, final double vY) {
-            this(image, x, y, r, vX, vY, 0);
-        }
-        public Sprite(final Image image, final double x, final double y, final double r, final double vX, final double vY, final double vR) {
-            this.rnd         = new Random();
-            this.image       = image;
-            this.x           = x;
-            this.y           = y;
-            this.r           = r;
-            this.vX          = vX;
-            this.vY          = vY;
-            this.vR          = vR;
-            this.width       = null == image ? 0 : image.getWidth();
-            this.height      = null == image ? 0 : image.getHeight();
-            this.size        = this.width > this.height ? width : height;
-            this.radius      = this.size * 0.5;
-            this.toBeRemoved = false;
-        }
+    // Bonus class moved to eu.hansolo.spacefx.entity.Bonus
 
+    // Star class moved to eu.hansolo.spacefx.entity.Star
 
-        protected void init() {};
-
-        public void respawn() {}
-
-        public abstract void update();
-    }
-
-    private abstract class AnimatedSprite extends Sprite {
-        protected final int    maxFrameX;
-        protected final int    maxFrameY;
-        protected       double scale;
-        protected       int    countX;
-        protected       int    countY;
-
-
-        public AnimatedSprite(final int maxFrameX, final int maxFrameY, final double scale) {
-            this(0, 0, 0, 0, 0, 0, maxFrameX, maxFrameY, scale);
-        }
-        public AnimatedSprite(final double x, final double y, final double vX, final double vY, final int maxFrameX, final int maxFrameY, final double scale) {
-            this(x, y, 0, vX, vY, 0, maxFrameX, maxFrameY, scale);
-        }
-        public AnimatedSprite(final double x, final double y, final double r, final double vX, final double vY, final double vR, final int maxFrameX, final int maxFrameY, final double scale) {
-            super(null, x, y, r, vX, vY, vR);
-            this.maxFrameX = maxFrameX;
-            this.maxFrameY = maxFrameY;
-            this.scale     = scale;
-            this.countX    = 0;
-            this.countY    = 0;
-        }
-
-
-        @Override public void update() {
-            x += vX;
-            y += vY;
-
-            countX++;
-            if (countX == maxFrameX) {
-                countY++;
-                if (countX == maxFrameX && countY == maxFrameY) {
-                    toBeRemoved = true;
-                }
-                countX = 0;
-                if (countY == maxFrameY) {
-                    countY = 0;
-                }
-            }
-        }
-    }
-
-    private abstract class Bonus extends Sprite {
-        protected final double  xVariation   = 2;
-        protected final double  minSpeedY    = 2;
-        protected final double  minRotationR = 0.1;
-        protected       double  imgCenterX;
-        protected       double  imgCenterY;
-        protected       double  cX;
-        protected       double  cY;
-        protected       double  rot;
-        protected       boolean rotateRight;
-        protected       double  vYVariation;
-
-        public Bonus(final Image image) {
-            super(image);
-        }
-    }
-
-    private class Star {
-        private final Random rnd        = new Random();
-        private final double xVariation = 0;
-        private final double minSpeedY  = 4;
-        private       double x;
-        private       double y;
-        private       double size;
-        private       double vX;
-        private       double vY;
-        private       double vYVariation;
-
-
-        public Star() {
-            // Random size
-            size = rnd.nextInt(2) + 1;
-
-            // Position
-            x = (int)(rnd.nextDouble() * WIDTH);
-            y = -size;
-
-            // Random Speed
-            vYVariation = (rnd.nextDouble() * 0.5) + 0.2;
-
-            // Velocity
-            vX = (int) (Math.round((rnd.nextDouble() * xVariation) - xVariation * 0.5));
-            vY = (int) (Math.round(((rnd.nextDouble() * 1.5) + minSpeedY) * vYVariation));
-        }
-
-
-        private void respawn() {
-            x = (int) (RND.nextDouble() * WIDTH);
-            y = -size;
-        }
-
-        private void update() {
-            x += vX;
-            y += vY;
-
-            // Respawn star
-            if(y > HEIGHT + size) {
-                respawn();
-            }
-        }
-    }
-
-    private class Player implements Comparable<Player> {
-        private final String id;
-        private       String name;
-        private       Long   score;
-
-
-        public Player(final String propertyString) {
-            this(propertyString.split(",")[0], propertyString.split(",")[1], Long.valueOf(propertyString.split(",")[2]));
-        }
-        public Player(final String name, final Long score) {
-            this(UUID.randomUUID().toString(), name, score);
-        }
-        public Player(final String id, final String name, final Long score) {
-            this.id    = id;
-            this.name  = name;
-            this.score = score;
-        }
-
-
-        @Override public int compareTo(final Player player) {
-            return Long.compare(player.score, this.score);
-        }
-
-        public String toPropertyString() {
-            return new StringBuilder(this.id).append(",").append(this.name).append(",").append(this.score).toString();
-        }
-
-        @Override public String toString() {
-            return new StringBuilder().append("{ ")
-                                      .append("\"id\"").append(":").append(id).append(",")
-                                      .append("\"name\"").append(":").append(name).append(",")
-                                      .append("\"score\"").append(":").append(score)
-                                      .append(" }")
-                                      .toString();
-        }
-    }
+    // Player class moved to eu.hansolo.spacefx.entity.Player
 
     private class Wave {
         private static final long         ENEMY_SPAWN_INTERVAL = 250_000_000l;
