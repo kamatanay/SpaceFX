@@ -40,13 +40,33 @@ public class SoundManager {
         
         // Setup menu music player
         this.menuMusicPlayer = new MediaPlayer(menuMusic);
-        this.menuMusicPlayer.setCycleCount(-1);  // Loop indefinitely
+        this.menuMusicPlayer.setCycleCount(MediaPlayer.INDEFINITE);  // Loop indefinitely
         this.menuMusicPlayer.setVolume(0.2);
+        this.menuMusicPlayer.setOnError(() -> {
+            System.err.println("Menu music error: " + menuMusicPlayer.getError());
+        });
+        this.menuMusicPlayer.setOnEndOfMedia(() -> {
+            // Restart if it somehow ends despite infinite loop
+            if (musicEnabled && menuMusicPlayer.getStatus() != MediaPlayer.Status.PLAYING) {
+                menuMusicPlayer.seek(javafx.util.Duration.ZERO);
+                menuMusicPlayer.play();
+            }
+        });
         
         // Setup game music player
         this.gameMusicPlayer = new MediaPlayer(gameMusic);
         this.gameMusicPlayer.setCycleCount(MediaPlayer.INDEFINITE);  // Loop indefinitely
         this.gameMusicPlayer.setVolume(0.5);
+        this.gameMusicPlayer.setOnError(() -> {
+            System.err.println("Game music error: " + gameMusicPlayer.getError());
+        });
+        this.gameMusicPlayer.setOnEndOfMedia(() -> {
+            // Restart if it somehow ends despite infinite loop
+            if (musicEnabled && gameMusicPlayer.getStatus() != MediaPlayer.Status.PLAYING) {
+                gameMusicPlayer.seek(javafx.util.Duration.ZERO);
+                gameMusicPlayer.play();
+            }
+        });
     }
     
     public static SoundManager getInstance(Media menuMusic, Media gameMusic) {
@@ -154,6 +174,19 @@ public class SoundManager {
     
     public MediaPlayer getGameMusicPlayer() {
         return gameMusicPlayer;
+    }
+    
+    // Monitor and restart music if it stops unexpectedly
+    public void ensureGameMusicPlaying() {
+        if (musicEnabled && gameMusicPlayer.getStatus() != MediaPlayer.Status.PLAYING) {
+            gameMusicPlayer.play();
+        }
+    }
+    
+    public void ensureMenuMusicPlaying() {
+        if (musicEnabled && menuMusicPlayer.getStatus() != MediaPlayer.Status.PLAYING) {
+            menuMusicPlayer.play();
+        }
     }
 }
 

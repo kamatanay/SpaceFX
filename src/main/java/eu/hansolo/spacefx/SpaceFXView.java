@@ -858,7 +858,7 @@ public class SpaceFXView extends StackPane implements Wave.WaveEventListener, Co
                     long delta = System.nanoTime() - lastShieldActivated;
                     if (delta > DEFLECTOR_SHIELD_TIME) {
                         spaceShip.shield = false;
-                        noOfShields--;
+                        // Shield count already decremented when activated
                     } else {
                         renderManager.renderShieldIndicator(ctx, lastShieldActivated);
                         ctx.setGlobalAlpha(RND.nextDouble() * 0.5 + 0.1);
@@ -1160,6 +1160,8 @@ public class SpaceFXView extends StackPane implements Wave.WaveEventListener, Co
         if (noOfShields > 0 && !spaceShip.shield) {
             lastShieldActivated = System.nanoTime();
             spaceShip.shield = true;
+            noOfShields--;  // Decrement immediately when shield is activated
+            gameStateManager.setNoOfShields(noOfShields);  // Update game state
             playSound(resourceManager.getSound("deflectorShield"));
         }
     }
