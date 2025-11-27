@@ -209,7 +209,7 @@ public class Wave {
                             spaceShipExplosion.x      = spaceShip.x - SPACESHIP_EXPLOSION_FRAME_WIDTH;
                             spaceShipExplosion.y      = spaceShip.y - SPACESHIP_EXPLOSION_FRAME_HEIGHT;
                             eventListener.playSound(resourceManager.getSound("spaceShipExplosion"));
-                            hasBeenHit = true;
+                            hasBeenHit = true;  // Set immediately to prevent multiple hits in same frame
                             eventListener.onSpaceShipHit();
                         }
                         enemy.toBeRemoved = true;
