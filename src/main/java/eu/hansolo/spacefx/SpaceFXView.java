@@ -71,6 +71,7 @@ import eu.hansolo.spacefx.manager.InputHandler;
 import eu.hansolo.spacefx.manager.RenderManager;
 import eu.hansolo.spacefx.manager.ResourceManager;
 import eu.hansolo.spacefx.manager.SoundManager;
+import eu.hansolo.spacefx.manager.SpawnManager;
 import eu.hansolo.spacefx.effect.AsteroidExplosion;
 import eu.hansolo.spacefx.effect.EnemyBossExplosion;
 import eu.hansolo.spacefx.effect.EnemyHit;
@@ -118,6 +119,7 @@ public class SpaceFXView extends StackPane implements Wave.WaveEventListener {
     private              EntityManager              entityManager;
     private              GameStateManager           gameStateManager;
     private              RenderManager              renderManager;
+    private              SpawnManager               spawnManager;
     private              InputHandler               inputHandler;
     private              Task<Boolean>              initTask;
     // Levels now managed by GameStateManager
@@ -439,6 +441,8 @@ public class SpaceFXView extends StackPane implements Wave.WaveEventListener {
         
         // Initialize RenderManager for HUD rendering
         renderManager = RenderManager.getInstance(resourceManager, gameStateManager, scoreFont, scorePosX, scorePosY, mobileOffsetY);
+        
+        // Initialize SpawnManager (will be fully set up after spaceShip and spaceShipExplosion are created)
 
         // Preparing GraphicsContext
         ctx.setFont(scoreFont);
@@ -471,6 +475,11 @@ public class SpaceFXView extends StackPane implements Wave.WaveEventListener {
             shipTouchArea.setRadius(deflectorShieldRadius);
             shipTouchArea.setStroke(Color.TRANSPARENT);
             shipTouchArea.setFill(Color.TRANSPARENT);
+            
+            // Initialize SpawnManager now that spaceShip and spaceShipExplosion are ready
+            spawnManager = new SpawnManager(resourceManager, gameStateManager, entityManager, soundManager,
+                                           collisionManager, spaceShip, spaceShipExplosion, deflectorShieldRadius, this);
+            
             readyToStart = true;
             gameStateManager.setReadyToStart(true);
         });
@@ -1252,173 +1261,98 @@ public class SpaceFXView extends StackPane implements Wave.WaveEventListener {
 
 
     // Spawn different objects
+    // Spawn methods now delegated to SpawnManager
     private void spawnWeapon(final double x, final double y) {
-        if (starburstEnabled) {
-            fireStarburst();
-        } else if (bigTorpedosEnabled) {
-            bigTorpedos.add(new BigTorpedo(resourceManager.getImage("bigTorpedo"), x, y, 0, -BIG_TORPEDO_SPEED * 2.333333, 45));
-        } else {
-            torpedos.add(new Torpedo(resourceManager.getImage("torpedo"), x, y));
-        }
-        playSound(resourceManager.getSound("laser"));
+        if (spawnManager == null) return;
+        spawnManager.setStarburstEnabled(starburstEnabled);
+        spawnManager.setBigTorpedosEnabled(bigTorpedosEnabled);
+        spawnManager.spawnWeapon(x, y, this::fireStarburst);
     }
 
     private void spawnBigTorpedo(final double x, final double y) {
-        bigTorpedos.add(new BigTorpedo(resourceManager.getImage("bigTorpedo"), x, y, 0, -BIG_TORPEDO_SPEED * 2.333333, 45));
-        playSound(resourceManager.getSound("laser"));
+        if (spawnManager == null) return;
+        spawnManager.spawnBigTorpedo(x, y);
     }
 
     private void spawnRocket(final double x, final double y) {
-        rockets.add(new Rocket(resourceManager.getImage("rocket"), x, y));
-        playSound(resourceManager.getSound("rocketLaunch"));
+        if (spawnManager == null) return;
+        spawnManager.spawnRocket(x, y);
     }
 
     private void spawnEnemyTorpedo(final double x, final double y, final double vX, final double vY) {
-        double vFactor = ENEMY_TORPEDO_SPEED / Math.abs(vY); // make sure the speed is always the defined one
-        enemyTorpedos.add(new EnemyTorpedo(gameStateManager.getLevel().getEnemyTorpedoImg(), x, y, vFactor * vX, vFactor * vY));
-        playSound(resourceManager.getSound("enemyLaser"));
+        if (spawnManager == null) return;
+        spawnManager.spawnEnemyTorpedo(x, y, vX, vY);
     }
 
     private void spawnEnemyBomb(final double x, final double y) {
-        enemyBombs.add(new EnemyBomb(gameStateManager.getLevel().getEnemyBombImg(), x, y, 0, ENEMY_BOMB_SPEED));
-        playSound(resourceManager.getSound("enemyBomb"));
+        if (spawnManager == null) return;
+        spawnManager.spawnEnemyBomb(x, y);
     }
 
     private void spawnEnemyBoss(final SpaceShip spaceShip) {
-        if (levelBossActive || !SHOW_ENEMY_BOSS) { return; }
-        enemyBosses.add(new EnemyBoss(spaceShip, gameStateManager.getLevel().getEnemyBossImg4(), RND.nextBoolean()));
+        if (spawnManager == null) return;
+        spawnManager.setLevelBossActive(levelBossActive);
+        spawnManager.spawnEnemyBoss();
     }
 
     private void spawnLevelBoss(final SpaceShip spaceShip) {
-        if (levelBossActive) { return; }
-        levelBossActive = true;
-        levelBosses.add(new LevelBoss(spaceShip, gameStateManager.getLevel().getLevelBossImg(), true, true));
+        if (spawnManager == null) return;
+        spawnManager.setLevelBossActive(levelBossActive);
+        spawnManager.spawnLevelBoss();
+        levelBossActive = spawnManager.isLevelBossActive();  // Sync back
     }
 
     private void spawnShieldUp() {
-        bonuses.add(new ShieldUp(resourceManager.getImage("shieldUp")));
+        if (spawnManager == null) return;
+        spawnManager.spawnShieldUp();
     }
 
     private void spawnLifeUp() {
-        bonuses.add(new LifeUp(resourceManager.getImage("lifeUp")));
+        if (spawnManager == null) return;
+        spawnManager.spawnLifeUp();
     }
 
     private void spawnBigTorpedoBonus() {
-        bonuses.add(new BigTorpedoBonus(resourceManager.getImage("bigTorpedoBonus")));
+        if (spawnManager == null) return;
+        spawnManager.spawnBigTorpedoBonus();
     }
 
     private void spawnStarburstBonus() {
-        if (gameStateManager.getLevel().equals(gameStateManager.getLevel1())) { return; }
-        bonuses.add(new StarburstBonus(resourceManager.getImage("starburstBonus")));
+        if (spawnManager == null) return;
+        spawnManager.spawnStarburstBonus();
     }
 
-    // Helper method to create a wave with dependencies
-    private Wave createWave(WaveType waveType1, WaveType waveType2, int noOfEnemies, Image image, boolean canFire, boolean canBomb) {
-        if (waveType2 == null) {
-            return new Wave(waveType1, spaceShip, noOfEnemies, image, canFire, canBomb, this,
-                          resourceManager, gameStateManager, collisionManager, deflectorShieldRadius,
-                          spaceShipExplosion, torpedos, bigTorpedos, rockets, explosions, rocketExplosions);
-        } else {
-            return new Wave(waveType1, waveType2, spaceShip, noOfEnemies, image, canFire, canBomb, this,
-                          resourceManager, gameStateManager, collisionManager, deflectorShieldRadius,
-                          spaceShipExplosion, torpedos, bigTorpedos, rockets, explosions, rocketExplosions);
-        }
-    }
-    
     private void spawnWave() {
-        Image enemyImage = gameStateManager.getLevel().getEnemyImages()[RND.nextInt(gameStateManager.getLevel().getEnemyImages().length)];
-        int numEnemies = gameStateManager.getLevel().getDifficulty().noOfEnemies;
-        
-        switch (gameStateManager.getLevel().getDifficulty()) {
-            case EASY:
-                if (levelKills < NO_OF_KILLS_STAGE_1 && !levelBossActive) {
-                    waves.add(createWave(WAVE_TYPES_SLOW[RND.nextInt(WAVE_TYPES_SLOW.length)], null, numEnemies, enemyImage, false, false));
-                } else if (levelKills >= NO_OF_KILLS_STAGE_1 && levelKills < NO_OF_KILLS_STAGE_2 && !levelBossActive) {
-                    if (RND.nextBoolean()) {
-                        waves.add(createWave(WAVE_TYPES_MEDIUM[RND.nextInt(WAVE_TYPES_MEDIUM.length)], null, numEnemies, enemyImage, true, false));
-                    } else {
-                        waves.add(createWave(WaveType.TYPE_10_SLOW, WaveType.TYPE_11_SLOW, 10, enemyImage, false, false));
-                    }
-                } else if (levelKills >= NO_OF_KILLS_STAGE_2 && !levelBossActive) {
-                    spawnLevelBoss(spaceShip);
-                } else if (!levelBossActive) {
-                    waves.add(createWave(WAVE_TYPES_MEDIUM[RND.nextInt(WAVE_TYPES_MEDIUM.length)], null, numEnemies, enemyImage, true, true));
-                }
-                break;
-            case NORMAL:
-                if (levelKills < NO_OF_KILLS_STAGE_1 && !levelBossActive) {
-                    if (RND.nextBoolean()) {
-                        waves.add(createWave(WAVE_TYPES_MEDIUM[RND.nextInt(WAVE_TYPES_MEDIUM.length)], null, numEnemies, enemyImage, false, false));
-                    } else {
-                        waves.add(createWave(WaveType.TYPE_10_MEDIUM, WaveType.TYPE_11_MEDIUM, numEnemies, enemyImage, false, false));
-                    }
-                } else if (levelKills >= NO_OF_KILLS_STAGE_1 && levelKills < NO_OF_KILLS_STAGE_2 && !levelBossActive) {
-                    if (RND.nextBoolean()) {
-                        waves.add(createWave(WAVE_TYPES_FAST[RND.nextInt(WAVE_TYPES_FAST.length)], null, numEnemies, enemyImage, true, false));
-                    } else {
-                        waves.add(createWave(WaveType.TYPE_10_FAST, WaveType.TYPE_11_FAST, numEnemies, enemyImage, true, false));
-                    }
-                } else if (levelKills >= NO_OF_KILLS_STAGE_2 && !levelBossActive) {
-                    spawnLevelBoss(spaceShip);
-                } else if (!levelBossActive) {
-                    if (RND.nextBoolean()) {
-                        waves.add(createWave(WAVE_TYPES_FAST[RND.nextInt(WAVE_TYPES_FAST.length)], null, numEnemies, enemyImage, true, true));
-                    } else {
-                        waves.add(createWave(WaveType.TYPE_10_FAST, WaveType.TYPE_11_FAST, numEnemies, enemyImage, true, false));
-                    }
-                }
-                break;
-            case HARD:
-                if (levelKills < NO_OF_KILLS_STAGE_1 && !levelBossActive) {
-                    if (RND.nextBoolean()) {
-                        waves.add(createWave(WAVE_TYPES_FAST[RND.nextInt(WAVE_TYPES_FAST.length)], null, numEnemies, enemyImage, true, false));
-                    } else {
-                        waves.add(createWave(WaveType.TYPE_10_FAST, WaveType.TYPE_11_FAST, numEnemies, enemyImage, true, false));
-                    }
-                } else if (levelKills >= NO_OF_KILLS_STAGE_1 && levelKills < NO_OF_KILLS_STAGE_2 && !levelBossActive) {
-                    if (RND.nextBoolean()) {
-                        waves.add(createWave(WAVE_TYPES_FAST[RND.nextInt(WAVE_TYPES_FAST.length)], null, numEnemies, enemyImage, true, true));
-                    } else {
-                        waves.add(createWave(WaveType.TYPE_10_FAST, WaveType.TYPE_11_FAST, numEnemies, enemyImage, true, true));
-                    }
-                } else if (levelKills >= NO_OF_KILLS_STAGE_2 && !levelBossActive) {
-                    spawnLevelBoss(spaceShip);
-                } else if (!levelBossActive) {
-                    if (RND.nextBoolean()) {
-                        waves.add(createWave(WAVE_TYPES_FAST[RND.nextInt(WAVE_TYPES_FAST.length)], null, numEnemies, enemyImage, true, true));
-                    } else {
-                        waves.add(createWave(WaveType.TYPE_10_FAST, WaveType.TYPE_11_FAST, numEnemies, enemyImage, true, true));
-                    }
-                }
-                break;
-        }
+        if (spawnManager == null) return;
+        spawnManager.setLevelBossActive(levelBossActive);
+        spawnManager.setLevelKills(levelKills);
+        spawnManager.spawnWave(waves);
+        levelBossActive = spawnManager.isLevelBossActive();  // Sync back
     }
 
     private void spawnEnemyBossTorpedo(final double x, final double y, final double vX, final double vY) {
-        double factor = ENEMY_BOSS_TORPEDO_SPEED / Math.abs(vY); // make sure the speed is always the defined one
-        enemyBossTorpedos.add(new EnemyBossTorpedo(gameStateManager.getLevel().getEnemyBossTorpedoImg(), x, y, factor * vX, factor * vY));
-        playSound(resourceManager.getSound("enemyLaser"));
+        if (spawnManager == null) return;
+        spawnManager.spawnEnemyBossTorpedo(x, y, vX, vY);
     }
 
     private void spawnEnemyBossRocket(final double x, final double y) {
-        enemyBossRockets.add(new EnemyBossRocket(spaceShip, gameStateManager.getLevel().getEnemyBossRocketImg(), x, y));
-        playSound(resourceManager.getSound("rocketLaunch"));
+        if (spawnManager == null) return;
+        spawnManager.spawnEnemyBossRocket(x, y);
     }
 
     private void spawnLevelBossTorpedo(final double x, final double y, final double vX, final double vY, final double r) {
-        double factor = LEVEL_BOSS_TORPEDO_SPEED / Math.abs(vY); // make sure the speed is always the defined one
-        levelBossTorpedos.add(new LevelBossTorpedo(gameStateManager.getLevel().getLevelBossTorpedoImg(), x, y, factor * vX, factor * vY, r));
-        playSound(resourceManager.getSound("levelBossTorpedo"));
+        if (spawnManager == null) return;
+        spawnManager.spawnLevelBossTorpedo(x, y, vX, vY, r);
     }
 
     private void spawnLevelBossRocket(final double x, final double y) {
-        levelBossRockets.add(new LevelBossRocket(spaceShip, gameStateManager.getLevel().getLevelBossRocketImg(), x, y));
-        playSound(resourceManager.getSound("levelBossRocket"));
+        if (spawnManager == null) return;
+        spawnManager.spawnLevelBossRocket(x, y);
     }
 
     private void spawnLevelBossBomb(final double x, final double y) {
-        levelBossBombs.add(new LevelBossBomb(gameStateManager.getLevel().getLevelBossBombImg(), x, y, 0, LEVEL_BOSS_BOMB_SPEED));
-        playSound(resourceManager.getSound("levelBossBomb"));
+        if (spawnManager == null) return;
+        spawnManager.spawnLevelBossBomb(x, y);
     }
 
 
