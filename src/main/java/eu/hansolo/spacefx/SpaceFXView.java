@@ -60,7 +60,18 @@ import java.util.Random;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import eu.hansolo.spacefx.effect.AsteroidExplosion;
+import eu.hansolo.spacefx.effect.EnemyBossExplosion;
+import eu.hansolo.spacefx.effect.EnemyHit;
+import eu.hansolo.spacefx.effect.EnemyRocketExplosion;
+import eu.hansolo.spacefx.effect.Explosion;
+import eu.hansolo.spacefx.effect.Hit;
+import eu.hansolo.spacefx.effect.LevelBossExplosion;
+import eu.hansolo.spacefx.effect.RocketExplosion;
+import eu.hansolo.spacefx.effect.SpaceShipExplosion;
+import eu.hansolo.spacefx.effect.UpExplosion;
 import eu.hansolo.spacefx.entity.AnimatedSprite;
+import eu.hansolo.spacefx.entity.Asteroid;
 import eu.hansolo.spacefx.entity.Bonus;
 import eu.hansolo.spacefx.entity.Enemy;
 import eu.hansolo.spacefx.entity.EnemyBoss;
@@ -362,6 +373,13 @@ public class SpaceFXView extends StackPane {
         stars                         = new Star[NO_OF_STARS];
         asteroids                     = new Asteroid[NO_OF_ASTEROIDS];
         spaceShipExplosion            = new SpaceShipExplosion(0, 0, 0, 0);
+        spaceShipExplosion.setRespawnCallback(() -> {
+            hasBeenHit = false;
+            spaceShip.x = WIDTH * 0.5;
+            spaceShip.y = HEIGHT - 2 * spaceShip.height;
+            shipTouchArea.setCenterX(spaceShip.x);
+            shipTouchArea.setCenterY(spaceShip.y);
+        });
         waves                         = new ArrayList<>();
         wavesToRemove                 = new ArrayList<>();
         enemyBosses                   = new ArrayList<>();
@@ -574,6 +592,7 @@ public class SpaceFXView extends StackPane {
     private void initAsteroids() {
         for (int i = 0 ; i < NO_OF_ASTEROIDS ; i++) {
             asteroids[i] = new Asteroid(asteroidImages[RND.nextInt(asteroidImages.length)]);
+            asteroids[i].setAsteroidImages(asteroidImages);
         }
     }
 
@@ -1798,89 +1817,7 @@ public class SpaceFXView extends StackPane {
     // ******************** Sprites *******************************************
     // SpaceShip class moved to eu.hansolo.spacefx.entity.SpaceShip
 
-    private class Asteroid extends Sprite {
-        private static final int     MAX_VALUE      = 10;
-        private final        Random  rnd            = new Random();
-        private final        double  xVariation     = 2;
-        private final        double  minSpeedY      = 2;
-        private final        double  minRotationR   = 0.1;
-        private              double  imgCenterX;
-        private              double  imgCenterY;
-        private              double  radius;
-        private              double  cX;
-        private              double  cY;
-        private              double  rot;
-        private              boolean rotateRight;
-        private              double  scale;
-        private              double  vYVariation;
-        private              int     value;
-        private              int     hits;
-
-
-        public Asteroid(final Image image) {
-            super(image);
-            init();
-        }
-
-
-        @Override public void init() {
-            // Position
-            x   = rnd.nextDouble() * WIDTH;
-            y   = -image.getHeight();
-            rot = 0;
-
-            // Random Size
-            scale = (rnd.nextDouble() * 0.4) + 0.4;
-
-            // No of hits (0.2 - 0.8)
-            hits = (int) (scale * 5.0);
-
-            // Value
-            value = (int) (1 / scale * MAX_VALUE);
-
-            // Random Speed
-            vYVariation = (rnd.nextDouble() * 0.5) + 0.2;
-
-            width      = image.getWidth() * scale;
-            height     = image.getHeight() * scale;
-            size       = width > height ? width : height;
-            radius     = size * 0.5;
-            imgCenterX = image.getWidth() * 0.5;
-            imgCenterY = image.getHeight() * 0.5;
-
-            // Velocity
-            vX          = ((rnd.nextDouble() * xVariation) - xVariation * 0.5) * VELOCITY_FACTOR_X;
-            vY          = (((rnd.nextDouble() * 1.5) + minSpeedY * 1/scale) * vYVariation) * VELOCITY_FACTOR_Y;
-            vR          = ((rnd.nextDouble() * 0.5) + minRotationR) * VELOCITY_FACTOR_R;
-            rotateRight = rnd.nextBoolean();
-        }
-
-        @Override public void respawn() {
-            this.image = asteroidImages[RND.nextInt(asteroidImages.length)];
-            init();
-        }
-
-        @Override public void update() {
-            x += vX;
-            y += vY;
-
-            cX = x + imgCenterX;
-            cY = y + imgCenterY;
-
-            if (rotateRight) {
-                rot += vR;
-                if (rot > 360) { rot = 0; }
-            } else {
-                rot -= vR;
-                if (rot < 0) { rot = 360; }
-            }
-
-            // Respawn asteroid
-            if(x < -size || x - radius > WIDTH || y - height > HEIGHT) {
-                respawn();
-            }
-        }
-    }
+    // Asteroid class moved to eu.hansolo.spacefx.entity.Asteroid
 
     // Torpedo, BigTorpedo, and Rocket classes moved to eu.hansolo.spacefx.weapon package
 
@@ -2127,258 +2064,7 @@ public class SpaceFXView extends StackPane {
     }
 
 
-    // ******************** AnimatedSprites ***********************************
-    private class EnemyRocketExplosion extends AnimatedSprite {
-
-        public EnemyRocketExplosion(final double x, final double y, final double vX, final double vY, final double scale) {
-            super(x, y, vX, vY, 4, 7, scale);
-        }
-
-
-        @Override public void update() {
-            x += vX;
-            y += vY;
-
-            countX++;
-            if (countX == maxFrameX) {
-                countY++;
-                if (countX == maxFrameX && countY == maxFrameY) {
-                    toBeRemoved = true;
-                }
-                countX = 0;
-                if (countY == maxFrameY) {
-                    countY = 0;
-                }
-            }
-        }
-    }
-
-    private class AsteroidExplosion extends AnimatedSprite {
-
-        public AsteroidExplosion(final double x, final double y, final double vX, final double vY, final double scale) {
-            super(x, y, vX, vY, 8, 7, scale);
-        }
-
-
-        @Override public void update() {
-            x += vX;
-            y += vY;
-
-            countX++;
-            if (countX == maxFrameX) {
-                countY++;
-                if (countX == maxFrameX && countY == maxFrameY) {
-                    toBeRemoved = true;
-                }
-                countX = 0;
-                if (countY == maxFrameY) {
-                    countY = 0;
-                }
-            }
-        }
-    }
-
-    private class Explosion extends AnimatedSprite {
-
-        public Explosion(final double x, final double y, final double vX, final double vY, final double scale) {
-            super(x, y, vX, vY, 8, 7, scale);
-        }
-
-
-        @Override public void update() {
-            x += vX;
-            y += vY;
-
-            countX++;
-            if (countX == maxFrameX) {
-                countY++;
-                if (countX == maxFrameX && countY == maxFrameY) {
-                    toBeRemoved = true;
-                }
-                countX = 0;
-                if (countY == maxFrameY) {
-                    countY = 0;
-                }
-            }
-        }
-    }
-
-    private class EnemyBossExplosion extends AnimatedSprite {
-
-        public EnemyBossExplosion(final double x, final double y, final double vX, final double vY, final double scale) {
-            super(x, y, vX, vY, 4, 7, scale);
-        }
-
-
-        @Override public void update() {
-            x += vX;
-            y += vY;
-
-            countX++;
-            if (countX == maxFrameX) {
-                countY++;
-                if (countX == maxFrameX && countY == maxFrameY) {
-                    toBeRemoved = true;
-                }
-                countX = 0;
-                if (countY == maxFrameY) {
-                    countY = 0;
-                }
-            }
-        }
-    }
-
-    private class LevelBossExplosion extends AnimatedSprite {
-
-        public LevelBossExplosion(final double x, final double y, final double vX, final double vY, final double scale) {
-            super(x, y, vX, vY, 8, 3, scale);
-        }
-
-
-        @Override public void update() {
-            x += vX;
-            y += vY;
-
-            countX++;
-            if (countX == maxFrameX) {
-                countY++;
-                if (countX == maxFrameX && countY == maxFrameY) {
-                    toBeRemoved = true;
-                }
-                countX = 0;
-                if (countY == maxFrameY) {
-                    countY = 0;
-                }
-            }
-        }
-    }
-
-    private class UpExplosion extends AnimatedSprite {
-
-        public UpExplosion(final double x, final double y, final double vX, final double vY, final double scale) {
-            super(x, y, vX, vY, 4, 7, scale);
-        }
-
-
-        @Override public void update() {
-            x += vX;
-            y += vY;
-
-            countX++;
-            if (countX == maxFrameX) {
-                countY++;
-                if (countX == maxFrameX && countY == maxFrameY) {
-                    toBeRemoved = true;
-                }
-                countX = 0;
-                if (countY == maxFrameY) {
-                    countY = 0;
-                }
-            }
-        }
-    }
-
-    private class SpaceShipExplosion extends AnimatedSprite {
-
-        public SpaceShipExplosion(final double x, final double y, final double vX, final double vY) {
-            super(x, y, vX, vY, 8, 6, 1.0);
-        }
-
-
-        @Override public void update() {
-            countX++;
-            if (countX == maxFrameX) {
-                countX = 0;
-                countY++;
-                if (countY == maxFrameY) {
-                    countY = 0;
-                }
-                if (countX == 0 && countY == 0) {
-                    hasBeenHit = false;
-                    spaceShip.x = WIDTH * 0.5;
-                    spaceShip.y = HEIGHT - 2 * spaceShip.height;
-                    shipTouchArea.setCenterX(spaceShip.x);
-                    shipTouchArea.setCenterY(spaceShip.y);
-                }
-            }
-        }
-    }
-
-    private class RocketExplosion extends AnimatedSprite {
-
-        public RocketExplosion(final double x, final double y, final double vX, final double vY, final double scale) {
-            super(x, y, vX, vY, 5, 4, scale);
-        }
-
-
-        @Override public void update() {
-            x += vX;
-            y += vY;
-
-            countX++;
-            if (countX == maxFrameX) {
-                countY++;
-                if (countX == maxFrameX && countY == maxFrameY) {
-                    toBeRemoved = true;
-                }
-                countX = 0;
-                if (countY == maxFrameY) {
-                    countY = 0;
-                }
-            }
-        }
-    }
-
-    private class Hit extends AnimatedSprite {
-
-        public Hit(final double x, final double y, final double vX, final double vY) {
-            super(x, y, vX, vY, 5, 2, 1.0);
-        }
-
-
-        @Override public void update() {
-            x += vX;
-            y += vY;
-
-            countX++;
-            if (countX == maxFrameX) {
-                countY++;
-                if (countX == maxFrameX && countY == maxFrameY) {
-                    toBeRemoved = true;
-                }
-                countX = 0;
-                if (countY == maxFrameY) {
-                    countY = 0;
-                }
-            }
-        }
-    }
-
-    private class EnemyHit extends AnimatedSprite {
-
-        public EnemyHit(final double x, final double y, final double vX, final double vY) {
-            super(x, y, vX, vY, 5, 2, 1.0);
-        }
-
-
-        @Override public void update() {
-            x += vX;
-            y += vY;
-
-            countX++;
-            if (countX == maxFrameX) {
-                countY++;
-                if (countX == maxFrameX && countY == maxFrameY) {
-                    toBeRemoved = true;
-                }
-                countX = 0;
-                if (countY == maxFrameY) {
-                    countY = 0;
-                }
-            }
-        }
-    }
-
+    // AnimatedSprite effect classes moved to eu.hansolo.spacefx.effect package
 
     // ******************** Bonuses *******************************************
     private class ShieldUp extends Bonus {
