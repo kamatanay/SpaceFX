@@ -144,8 +144,7 @@ public class SpaceFXView extends StackPane implements Wave.WaveEventListener, Co
     private              double                     deflectorShieldRadius;
     private final        Media                      gameSoundTheme;
     private final        Media                      soundTheme;
-    private final        MediaPlayer                gameMediaPlayer;
-    private final        MediaPlayer                mediaPlayer;
+    // MediaPlayers now accessed through SoundManager
     private              boolean                    levelBossActive;
     private              Font                       scoreFont;
     private              double                     backgroundViewportY;
@@ -219,8 +218,7 @@ public class SpaceFXView extends StackPane implements Wave.WaveEventListener, Co
         
         gameSoundTheme          = resourceManager.getMusic("gameTheme");
         soundTheme              = resourceManager.getMusic("menuTheme");
-        gameMediaPlayer         = soundManager.getGameMusicPlayer();
-        mediaPlayer             = soundManager.getMenuMusicPlayer();
+        // MediaPlayers are managed internally by SoundManager
 
         init(stage);
         initOnBackground(stage);
@@ -231,7 +229,7 @@ public class SpaceFXView extends StackPane implements Wave.WaveEventListener, Co
                 if (gameLoop != null) {
                     gameLoop.stop();
                 }
-                mediaPlayer.stop();
+                soundManager.stopAllMusic();
             }
         });
 
@@ -315,13 +313,8 @@ public class SpaceFXView extends StackPane implements Wave.WaveEventListener, Co
         hallOfFameBox.relocate((WIDTH - hallOfFameBox.getPrefWidth()) * 0.5, (HEIGHT - hallOfFameBox.getPrefHeight()) * 0.5);
         Helper.enableNode(hallOfFameBox, false);
 
-        // Mediaplayer for background music
-        mediaPlayer.setCycleCount(-1);
-        mediaPlayer.setVolume(0.2);
-
-        // Mediaplayer for game background music
-        gameMediaPlayer.setCycleCount(-1);
-        gameMediaPlayer.setVolume(0.5);
+        // MediaPlayers are now managed by SoundManager with proper configuration
+        // No need to set cycleCount and volume here - already done in SoundManager constructor
 
         // Sounds are now loaded by ResourceManager.preloadAll()
 

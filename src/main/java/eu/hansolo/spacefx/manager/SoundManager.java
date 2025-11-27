@@ -45,7 +45,7 @@ public class SoundManager {
         
         // Setup game music player
         this.gameMusicPlayer = new MediaPlayer(gameMusic);
-        this.gameMusicPlayer.setCycleCount(-1);  // Loop indefinitely
+        this.gameMusicPlayer.setCycleCount(MediaPlayer.INDEFINITE);  // Loop indefinitely
         this.gameMusicPlayer.setVolume(0.5);
     }
     
