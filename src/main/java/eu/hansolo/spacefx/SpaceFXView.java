@@ -348,11 +348,11 @@ public class SpaceFXView extends StackPane {
         upExplosions                  = entityManager.getUpExplosions();
         enemyTorpedos                 = entityManager.getEnemyTorpedos();
         enemyBombs                    = entityManager.getEnemyBombs();
-        enemyBossTorpedos             = new ArrayList<>();  // TODO: Extract inner class first
-        enemyBossRockets              = new ArrayList<>();  // TODO: Extract inner class first
-        levelBossTorpedos             = new ArrayList<>();  // TODO: Extract inner class first
-        levelBossRockets              = new ArrayList<>();  // TODO: Extract inner class first
-        levelBossBombs                = new ArrayList<>();  // TODO: Extract inner class first
+        enemyBossTorpedos             = new ArrayList<>();
+        enemyBossRockets              = new ArrayList<>();
+        levelBossTorpedos             = new ArrayList<>();
+        levelBossRockets              = new ArrayList<>();
+        levelBossBombs                = new ArrayList<>();
         levelBossExplosions           = entityManager.getLevelBossExplosions();
         enemyBossExplosions           = entityManager.getEnemyBossExplosions();
         rocketExplosions              = entityManager.getRocketExplosions();
