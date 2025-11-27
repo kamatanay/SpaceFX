@@ -12,4 +12,9 @@ module spacefx {
     //requires one.jpro.sound;
 
     exports eu.hansolo.spacefx;
+    exports eu.hansolo.spacefx.entity;
+    exports eu.hansolo.spacefx.weapon;
+    exports eu.hansolo.spacefx.effect;
+    exports eu.hansolo.spacefx.bonus;
+    exports eu.hansolo.spacefx.manager;
 }
