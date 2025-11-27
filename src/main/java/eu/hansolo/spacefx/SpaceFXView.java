@@ -66,7 +66,9 @@ import eu.hansolo.spacefx.bonus.ShieldUp;
 import eu.hansolo.spacefx.bonus.StarburstBonus;
 import eu.hansolo.spacefx.manager.CollisionManager;
 import eu.hansolo.spacefx.manager.EntityManager;
+import eu.hansolo.spacefx.manager.GameStateManager;
 import eu.hansolo.spacefx.manager.InputHandler;
+import eu.hansolo.spacefx.manager.RenderManager;
 import eu.hansolo.spacefx.manager.ResourceManager;
 import eu.hansolo.spacefx.manager.SoundManager;
 import eu.hansolo.spacefx.effect.AsteroidExplosion;
@@ -113,11 +115,11 @@ public class SpaceFXView extends StackPane {
     private              SoundManager               soundManager;
     private              CollisionManager           collisionManager;
     private              EntityManager              entityManager;
+    private              GameStateManager           gameStateManager;
+    private              RenderManager              renderManager;
     private              InputHandler               inputHandler;
     private              Task<Boolean>              initTask;
-    private              Level1                     level1;
-    private              Level2                     level2;
-    private              Level3                     level3;
+    // Levels now managed by GameStateManager
     private              long                       lastScreenToggle;
     private              boolean                    readyToStart;
     private              boolean                    running;
@@ -131,7 +133,7 @@ public class SpaceFXView extends StackPane {
     private              Button                     saveInitialsButton;
     private              List<Player>               hallOfFame;
     private              VBox                       hallOfFameBox;
-    private              Level                      level;
+    // Level now managed by GameStateManager
     // Images and sounds now managed by ResourceManager
     private              Image[]                    asteroidImages;
     private              double                     deflectorShieldRadius;
@@ -208,6 +210,7 @@ public class SpaceFXView extends StackPane {
                                                            resourceManager.getMusic("gameTheme"));
         collisionManager        = CollisionManager.getInstance();
         entityManager           = EntityManager.getInstance();
+        gameStateManager        = GameStateManager.getInstance();
         inputHandler            = new InputHandler(this);
         
         gameSoundTheme          = resourceManager.getMusic("gameTheme");
@@ -261,9 +264,9 @@ public class SpaceFXView extends StackPane {
         scoreFont        = Fonts.spaceBoy(SCORE_FONT_SIZE);
         running          = false;
         gameOverScreen   = false;
-        levelBossActive  = false;
+        gameStateManager.setLevelBossActive(false);
         lastScreenToggle = System.nanoTime();
-        hallOfFameScreen = false;
+        gameStateManager.setHallOfFameScreen(false);
 
         playerInitialsLabel = new Label("Type in your initials");
         playerInitialsLabel.setAlignment(Pos.CENTER);
@@ -416,7 +419,7 @@ public class SpaceFXView extends StackPane {
                         ctx.drawImage(resourceManager.getImage("startImg"), 0, 0, WIDTH, HEIGHT);
                         Helper.enableNode(hallOfFameBox, false);
                     }
-                    hallOfFameScreen = !hallOfFameScreen;
+                    gameStateManager.setHallOfFameScreen(!gameStateManager.isHallOfFameScreen());
                     lastScreenToggle = now;
                 }
             }
@@ -432,6 +435,9 @@ public class SpaceFXView extends StackPane {
 
         //mobileOffsetY = isIOS() ? 30 : 0;
         mobileOffsetY = 0;
+        
+        // Initialize RenderManager for HUD rendering
+        renderManager = RenderManager.getInstance(resourceManager, gameStateManager, scoreFont, scorePosX, scorePosY, mobileOffsetY);
 
         // Preparing GraphicsContext
         ctx.setFont(scoreFont);
@@ -443,11 +449,7 @@ public class SpaceFXView extends StackPane {
     private void initOnBackground(Stage stage) {
         initTask = new Task<>() {
             @Override protected Boolean call() {
-                // Init levels
-                level1 = new Level1();
-                level2 = new Level2();
-                level3 = new Level3();
-                level  = level1;
+                // Levels initialized by GameStateManager
                 
                 // Images are now loaded by ResourceManager
                 asteroidImages = resourceManager.getAsteroidImages();
@@ -469,8 +471,12 @@ public class SpaceFXView extends StackPane {
             shipTouchArea.setStroke(Color.TRANSPARENT);
             shipTouchArea.setFill(Color.TRANSPARENT);
             readyToStart = true;
+            gameStateManager.setReadyToStart(true);
         });
-        initTask.setOnFailed(e -> readyToStart = false);
+        initTask.setOnFailed(e -> {
+            readyToStart = false;
+            gameStateManager.setReadyToStart(false);
+        });
         new Thread(initTask, "initThread").start();
     }
 
@@ -500,7 +506,7 @@ public class SpaceFXView extends StackPane {
             if (backgroundViewportY <= 0) {
                 backgroundViewportY = SWITCH_POINT; //backgroundImg.getHeight() - HEIGHT;
             }
-            ctx.drawImage(level.getBackgroundImg(), 0, backgroundViewportY, WIDTH, HEIGHT, 0, 0, WIDTH, HEIGHT);
+            ctx.drawImage(gameStateManager.getLevel().getBackgroundImg(), 0, backgroundViewportY, WIDTH, HEIGHT, 0, 0, WIDTH, HEIGHT);
         }
 
         // Draw Stars
@@ -966,7 +972,7 @@ public class SpaceFXView extends StackPane {
         // Draw Explosions
         for (Explosion explosion : explosions) {
             explosion.update();
-            ctx.drawImage(level.getExplosionImg(), explosion.countX * EXPLOSION_FRAME_WIDTH, explosion.countY * EXPLOSION_FRAME_HEIGHT, EXPLOSION_FRAME_WIDTH, EXPLOSION_FRAME_HEIGHT,
+            ctx.drawImage(gameStateManager.getLevel().getExplosionImg(), explosion.countX * EXPLOSION_FRAME_WIDTH, explosion.countY * EXPLOSION_FRAME_HEIGHT, EXPLOSION_FRAME_WIDTH, EXPLOSION_FRAME_HEIGHT,
                           explosion.x, explosion.y, EXPLOSION_FRAME_WIDTH * explosion.scale, EXPLOSION_FRAME_HEIGHT * explosion.scale);
         }
 
@@ -988,14 +994,14 @@ public class SpaceFXView extends StackPane {
         // Draw EnemyRocketExplosions
         for (EnemyRocketExplosion enemyRocketExplosion : enemyRocketExplosions) {
             enemyRocketExplosion.update();
-            ctx.drawImage(level.getEnemyRocketExplosionImg(), enemyRocketExplosion.countX * ENEMY_ROCKET_EXPLOSION_FRAME_WIDTH, enemyRocketExplosion.countY * ENEMY_ROCKET_EXPLOSION_FRAME_HEIGHT, ENEMY_ROCKET_EXPLOSION_FRAME_WIDTH, ENEMY_ROCKET_EXPLOSION_FRAME_HEIGHT, enemyRocketExplosion.x, enemyRocketExplosion.y, ENEMY_ROCKET_EXPLOSION_FRAME_WIDTH * enemyRocketExplosion.scale,
+            ctx.drawImage(gameStateManager.getLevel().getEnemyRocketExplosionImg(), enemyRocketExplosion.countX * ENEMY_ROCKET_EXPLOSION_FRAME_WIDTH, enemyRocketExplosion.countY * ENEMY_ROCKET_EXPLOSION_FRAME_HEIGHT, ENEMY_ROCKET_EXPLOSION_FRAME_WIDTH, ENEMY_ROCKET_EXPLOSION_FRAME_HEIGHT, enemyRocketExplosion.x, enemyRocketExplosion.y, ENEMY_ROCKET_EXPLOSION_FRAME_WIDTH * enemyRocketExplosion.scale,
                           ENEMY_ROCKET_EXPLOSION_FRAME_HEIGHT * enemyRocketExplosion.scale);
         }
 
         // Draw EnemyBossExplosions
         for (EnemyBossExplosion enemyBossExplosion : enemyBossExplosions) {
             enemyBossExplosion.update();
-            ctx.drawImage(level.getEnemyBossExplosionImg(), enemyBossExplosion.countX * ENEMY_BOSS_EXPLOSION_FRAME_WIDTH, enemyBossExplosion.countY * ENEMY_BOSS_EXPLOSION_FRAME_HEIGHT,
+            ctx.drawImage(gameStateManager.getLevel().getEnemyBossExplosionImg(), enemyBossExplosion.countX * ENEMY_BOSS_EXPLOSION_FRAME_WIDTH, enemyBossExplosion.countY * ENEMY_BOSS_EXPLOSION_FRAME_HEIGHT,
                           ENEMY_BOSS_EXPLOSION_FRAME_WIDTH, ENEMY_BOSS_EXPLOSION_FRAME_HEIGHT, enemyBossExplosion.x, enemyBossExplosion.y,
                           ENEMY_BOSS_EXPLOSION_FRAME_WIDTH * enemyBossExplosion.scale, ENEMY_BOSS_EXPLOSION_FRAME_HEIGHT * enemyBossExplosion.scale);
         }
@@ -1003,7 +1009,7 @@ public class SpaceFXView extends StackPane {
         // Draw LevelBossExplosions
         for (LevelBossExplosion levelBossExplosion : levelBossExplosions) {
             levelBossExplosion.update();
-            ctx.drawImage(level.getLevelBossExplosionImg(), levelBossExplosion.countX * LEVEL_BOSS_EXPLOSION_FRAME_WIDTH, levelBossExplosion.countY * LEVEL_BOSS_EXPLOSION_FRAME_HEIGHT,
+            ctx.drawImage(gameStateManager.getLevel().getLevelBossExplosionImg(), levelBossExplosion.countX * LEVEL_BOSS_EXPLOSION_FRAME_WIDTH, levelBossExplosion.countY * LEVEL_BOSS_EXPLOSION_FRAME_HEIGHT,
                           LEVEL_BOSS_EXPLOSION_FRAME_WIDTH, LEVEL_BOSS_EXPLOSION_FRAME_HEIGHT, levelBossExplosion.x, levelBossExplosion.y,
                           LEVEL_BOSS_EXPLOSION_FRAME_WIDTH * levelBossExplosion.scale, LEVEL_BOSS_EXPLOSION_FRAME_HEIGHT * levelBossExplosion.scale);
         }
@@ -1024,7 +1030,7 @@ public class SpaceFXView extends StackPane {
         // Draw EnemyBoss Hits
         for (EnemyHit hit : enemyHits) {
             hit.update();
-            ctx.drawImage(level.getEnemyBossHitImg(), hit.countX * ENEMY_HIT_FRAME_WIDTH, hit.countY * ENEMY_HIT_FRAME_HEIGHT, ENEMY_HIT_FRAME_WIDTH, ENEMY_HIT_FRAME_HEIGHT, hit.x, hit.y, ENEMY_HIT_FRAME_WIDTH, ENEMY_HIT_FRAME_HEIGHT);
+            ctx.drawImage(gameStateManager.getLevel().getEnemyBossHitImg(), hit.countX * ENEMY_HIT_FRAME_WIDTH, hit.countY * ENEMY_HIT_FRAME_HEIGHT, ENEMY_HIT_FRAME_WIDTH, ENEMY_HIT_FRAME_HEIGHT, hit.x, hit.y, ENEMY_HIT_FRAME_WIDTH, ENEMY_HIT_FRAME_HEIGHT);
         }
 
         // Draw Spaceship, score, lifes and shields
@@ -1058,11 +1064,7 @@ public class SpaceFXView extends StackPane {
                         spaceShip.shield = false;
                         noOfShields--;
                     } else {
-                        ctx.setStroke(SPACEFX_COLOR_TRANSLUCENT);
-                        ctx.setFill(SPACEFX_COLOR_TRANSLUCENT);
-                        ctx.strokeRect(SHIELD_INDICATOR_X, SHIELD_INDICATOR_Y + mobileOffsetY, SHIELD_INDICATOR_WIDTH, SHIELD_INDICATOR_HEIGHT);
-                        ctx.fillRect(SHIELD_INDICATOR_X, SHIELD_INDICATOR_Y + mobileOffsetY, SHIELD_INDICATOR_WIDTH - SHIELD_INDICATOR_WIDTH * delta / DEFLECTOR_SHIELD_TIME,
-                                     SHIELD_INDICATOR_HEIGHT);
+                        renderManager.renderShieldIndicator(ctx, lastShieldActivated);
                         ctx.setGlobalAlpha(RND.nextDouble() * 0.5 + 0.1);
                         ctx.drawImage(resourceManager.getImage("deflectorShield"), spaceShip.x - deflectorShieldRadius, spaceShip.y - deflectorShieldRadius);
                         ctx.setGlobalAlpha(1);
@@ -1084,35 +1086,12 @@ public class SpaceFXView extends StackPane {
                 }
             }
 
-            // Draw score
-            ctx.setFill(SPACEFX_COLOR);
-            ctx.setFont(scoreFont);
-            ctx.fillText(Long.toString(score), scorePosX, scorePosY + mobileOffsetY);
-
-            // Draw lifes
-            for (int i = 0 ; i < noOfLifes ; i++) {
-                ctx.drawImage(resourceManager.getImage("miniSpaceship"), i * resourceManager.getImage("miniSpaceship").getWidth() + 10, 20 + mobileOffsetY);
-            }
-
-            // Draw shields
-            for (int i = 0 ; i < noOfShields ; i++) {
-                ctx.drawImage(resourceManager.getImage("miniDeflectorShield"), WIDTH - i * (resourceManager.getImage("miniDeflectorShield").getWidth() + 5), 20 + mobileOffsetY);
-            }
-
-            // Draw bigTorpedo and starburst icon
-            if (starburstEnabled) {
-                ctx.drawImage(resourceManager.getImage("miniStarburstBonus"), 10, 40 + mobileOffsetY);
-            } else if (bigTorpedosEnabled) {
-                ctx.drawImage(resourceManager.getImage("miniBigTorpedoBonus"), 10, 40 + mobileOffsetY);
-            }
+            // Render HUD via RenderManager
+            renderManager.renderHUD(ctx, bigTorpedosEnabled, starburstEnabled);
         }
 
-        // Draw Buttons
-        if (SHOW_BUTTONS) {
-            ctx.drawImage(resourceManager.getImage("torpedoButton"), TORPEDO_BUTTON_X, TORPEDO_BUTTON_Y);
-            ctx.drawImage(resourceManager.getImage("rocketButton"), ROCKET_BUTTON_X, ROCKET_BUTTON_Y);
-            ctx.drawImage(resourceManager.getImage("shieldButton"), SHIELD_BUTTON_X, SHIELD_BUTTON_Y);
-        }
+        // Draw Buttons via RenderManager
+        renderManager.renderButtons(ctx);
 
         // Remove sprites
         enemyBosses.removeIf(sprite -> sprite.toBeRemoved);
@@ -1167,24 +1146,24 @@ public class SpaceFXView extends StackPane {
 
     private void spawnEnemyTorpedo(final double x, final double y, final double vX, final double vY) {
         double vFactor = ENEMY_TORPEDO_SPEED / Math.abs(vY); // make sure the speed is always the defined one
-        enemyTorpedos.add(new EnemyTorpedo(level.getEnemyTorpedoImg(), x, y, vFactor * vX, vFactor * vY));
+        enemyTorpedos.add(new EnemyTorpedo(gameStateManager.getLevel().getEnemyTorpedoImg(), x, y, vFactor * vX, vFactor * vY));
         playSound(resourceManager.getSound("enemyLaser"));
     }
 
     private void spawnEnemyBomb(final double x, final double y) {
-        enemyBombs.add(new EnemyBomb(level.getEnemyBombImg(), x, y, 0, ENEMY_BOMB_SPEED));
+        enemyBombs.add(new EnemyBomb(gameStateManager.getLevel().getEnemyBombImg(), x, y, 0, ENEMY_BOMB_SPEED));
         playSound(resourceManager.getSound("enemyBomb"));
     }
 
     private void spawnEnemyBoss(final SpaceShip spaceShip) {
         if (levelBossActive || !SHOW_ENEMY_BOSS) { return; }
-        enemyBosses.add(new EnemyBoss(spaceShip, level.getEnemyBossImg4(), RND.nextBoolean()));
+        enemyBosses.add(new EnemyBoss(spaceShip, gameStateManager.getLevel().getEnemyBossImg4(), RND.nextBoolean()));
     }
 
     private void spawnLevelBoss(final SpaceShip spaceShip) {
         if (levelBossActive) { return; }
         levelBossActive = true;
-        levelBosses.add(new LevelBoss(spaceShip, level.getLevelBossImg(), true, true));
+        levelBosses.add(new LevelBoss(spaceShip, gameStateManager.getLevel().getLevelBossImg(), true, true));
     }
 
     private void spawnShieldUp() {
@@ -1200,70 +1179,70 @@ public class SpaceFXView extends StackPane {
     }
 
     private void spawnStarburstBonus() {
-        if (level.equals(level1)) { return; }
+        if (gameStateManager.getLevel().equals(gameStateManager.getLevel1())) { return; }
         bonuses.add(new StarburstBonus(resourceManager.getImage("starburstBonus")));
     }
 
     private void spawnWave() {
-        switch (level.getDifficulty()) {
+        switch (gameStateManager.getLevel().getDifficulty()) {
             case EASY:
                 if (levelKills < NO_OF_KILLS_STAGE_1 && !levelBossActive) {
-                    waves.add(new Wave(WAVE_TYPES_SLOW[RND.nextInt(WAVE_TYPES_SLOW.length)], spaceShip, level.getDifficulty().noOfEnemies, level.getEnemyImages()[RND.nextInt(level.getEnemyImages().length)], false, false));
+                    waves.add(new Wave(WAVE_TYPES_SLOW[RND.nextInt(WAVE_TYPES_SLOW.length)], spaceShip, gameStateManager.getLevel().getDifficulty().noOfEnemies, gameStateManager.getLevel().getEnemyImages()[RND.nextInt(gameStateManager.getLevel().getEnemyImages().length)], false, false));
                 } else if (levelKills >= NO_OF_KILLS_STAGE_1 && levelKills < NO_OF_KILLS_STAGE_2 && !levelBossActive) {
                     if (RND.nextBoolean()) {
-                        waves.add(new Wave(WAVE_TYPES_MEDIUM[RND.nextInt(WAVE_TYPES_MEDIUM.length)], spaceShip, level.getDifficulty().noOfEnemies, level.getEnemyImages()[RND.nextInt(level.getEnemyImages().length)], true, false));
+                        waves.add(new Wave(WAVE_TYPES_MEDIUM[RND.nextInt(WAVE_TYPES_MEDIUM.length)], spaceShip, gameStateManager.getLevel().getDifficulty().noOfEnemies, gameStateManager.getLevel().getEnemyImages()[RND.nextInt(gameStateManager.getLevel().getEnemyImages().length)], true, false));
                     } else {
-                        waves.add(new Wave(WaveType.TYPE_10_SLOW, WaveType.TYPE_11_SLOW, spaceShip, 10, level.getEnemyImages()[RND.nextInt(level.getEnemyImages().length)], false, false));
+                        waves.add(new Wave(WaveType.TYPE_10_SLOW, WaveType.TYPE_11_SLOW, spaceShip, 10, gameStateManager.getLevel().getEnemyImages()[RND.nextInt(gameStateManager.getLevel().getEnemyImages().length)], false, false));
                     }
                 } else if (levelKills >= NO_OF_KILLS_STAGE_2 && !levelBossActive) {
                     spawnLevelBoss(spaceShip);
                 } else if (!levelBossActive) {
-                    waves.add(new Wave(WAVE_TYPES_MEDIUM[RND.nextInt(WAVE_TYPES_MEDIUM.length)], spaceShip, level.getDifficulty().noOfEnemies, level.getEnemyImages()[RND.nextInt(level.getEnemyImages().length)], true, true));
+                    waves.add(new Wave(WAVE_TYPES_MEDIUM[RND.nextInt(WAVE_TYPES_MEDIUM.length)], spaceShip, gameStateManager.getLevel().getDifficulty().noOfEnemies, gameStateManager.getLevel().getEnemyImages()[RND.nextInt(gameStateManager.getLevel().getEnemyImages().length)], true, true));
                 }
                 break;
             case NORMAL:
                 if (levelKills < NO_OF_KILLS_STAGE_1 && !levelBossActive) {
                     if (RND.nextBoolean()) {
-                        waves.add(new Wave(WAVE_TYPES_MEDIUM[RND.nextInt(WAVE_TYPES_MEDIUM.length)], spaceShip, level.getDifficulty().noOfEnemies, level.getEnemyImages()[RND.nextInt(level.getEnemyImages().length)], false, false));
+                        waves.add(new Wave(WAVE_TYPES_MEDIUM[RND.nextInt(WAVE_TYPES_MEDIUM.length)], spaceShip, gameStateManager.getLevel().getDifficulty().noOfEnemies, gameStateManager.getLevel().getEnemyImages()[RND.nextInt(gameStateManager.getLevel().getEnemyImages().length)], false, false));
                     } else {
-                        waves.add(new Wave(WaveType.TYPE_10_MEDIUM, WaveType.TYPE_11_MEDIUM, spaceShip, level.getDifficulty().noOfEnemies, level.getEnemyImages()[RND.nextInt(level.getEnemyImages().length)], false, false));
+                        waves.add(new Wave(WaveType.TYPE_10_MEDIUM, WaveType.TYPE_11_MEDIUM, spaceShip, gameStateManager.getLevel().getDifficulty().noOfEnemies, gameStateManager.getLevel().getEnemyImages()[RND.nextInt(gameStateManager.getLevel().getEnemyImages().length)], false, false));
                     }
                 } else if (levelKills >= NO_OF_KILLS_STAGE_1 && levelKills < NO_OF_KILLS_STAGE_2 && !levelBossActive) {
                     if (RND.nextBoolean()) {
-                        waves.add(new Wave(WAVE_TYPES_FAST[RND.nextInt(WAVE_TYPES_FAST.length)], spaceShip, level.getDifficulty().noOfEnemies, level.getEnemyImages()[RND.nextInt(level.getEnemyImages().length)], true, false));
+                        waves.add(new Wave(WAVE_TYPES_FAST[RND.nextInt(WAVE_TYPES_FAST.length)], spaceShip, gameStateManager.getLevel().getDifficulty().noOfEnemies, gameStateManager.getLevel().getEnemyImages()[RND.nextInt(gameStateManager.getLevel().getEnemyImages().length)], true, false));
                     } else {
-                        waves.add(new Wave(WaveType.TYPE_10_FAST, WaveType.TYPE_11_FAST, spaceShip, level.getDifficulty().noOfEnemies, level.getEnemyImages()[RND.nextInt(level.getEnemyImages().length)], true, false));
+                        waves.add(new Wave(WaveType.TYPE_10_FAST, WaveType.TYPE_11_FAST, spaceShip, gameStateManager.getLevel().getDifficulty().noOfEnemies, gameStateManager.getLevel().getEnemyImages()[RND.nextInt(gameStateManager.getLevel().getEnemyImages().length)], true, false));
                     }
                 } else if (levelKills >= NO_OF_KILLS_STAGE_2 && !levelBossActive) {
                     spawnLevelBoss(spaceShip);
                 } else if (!levelBossActive) {
                     if (RND.nextBoolean()) {
-                        waves.add(new Wave(WAVE_TYPES_FAST[RND.nextInt(WAVE_TYPES_FAST.length)], spaceShip, level.getDifficulty().noOfEnemies, level.getEnemyImages()[RND.nextInt(level.getEnemyImages().length)], true, true));
+                        waves.add(new Wave(WAVE_TYPES_FAST[RND.nextInt(WAVE_TYPES_FAST.length)], spaceShip, gameStateManager.getLevel().getDifficulty().noOfEnemies, gameStateManager.getLevel().getEnemyImages()[RND.nextInt(gameStateManager.getLevel().getEnemyImages().length)], true, true));
                     } else {
-                        waves.add(new Wave(WaveType.TYPE_10_FAST, WaveType.TYPE_11_FAST, spaceShip, level.getDifficulty().noOfEnemies, level.getEnemyImages()[RND.nextInt(level.getEnemyImages().length)], true, false));
+                        waves.add(new Wave(WaveType.TYPE_10_FAST, WaveType.TYPE_11_FAST, spaceShip, gameStateManager.getLevel().getDifficulty().noOfEnemies, gameStateManager.getLevel().getEnemyImages()[RND.nextInt(gameStateManager.getLevel().getEnemyImages().length)], true, false));
                     }
                 }
                 break;
             case HARD:
                 if (levelKills < NO_OF_KILLS_STAGE_1 && !levelBossActive) {
                     if (RND.nextBoolean()) {
-                        waves.add(new Wave(WAVE_TYPES_FAST[RND.nextInt(WAVE_TYPES_FAST.length)], spaceShip, level.getDifficulty().noOfEnemies, level.getEnemyImages()[RND.nextInt(level.getEnemyImages().length)], true, false));
+                        waves.add(new Wave(WAVE_TYPES_FAST[RND.nextInt(WAVE_TYPES_FAST.length)], spaceShip, gameStateManager.getLevel().getDifficulty().noOfEnemies, gameStateManager.getLevel().getEnemyImages()[RND.nextInt(gameStateManager.getLevel().getEnemyImages().length)], true, false));
                     } else {
-                        waves.add(new Wave(WaveType.TYPE_10_FAST, WaveType.TYPE_11_FAST, spaceShip, level.getDifficulty().noOfEnemies, level.getEnemyImages()[RND.nextInt(level.getEnemyImages().length)], true, false));
+                        waves.add(new Wave(WaveType.TYPE_10_FAST, WaveType.TYPE_11_FAST, spaceShip, gameStateManager.getLevel().getDifficulty().noOfEnemies, gameStateManager.getLevel().getEnemyImages()[RND.nextInt(gameStateManager.getLevel().getEnemyImages().length)], true, false));
                     }
                 } else if (levelKills >= NO_OF_KILLS_STAGE_1 && levelKills < NO_OF_KILLS_STAGE_2 && !levelBossActive) {
                     if (RND.nextBoolean()) {
-                        waves.add(new Wave(WAVE_TYPES_FAST[RND.nextInt(WAVE_TYPES_FAST.length)], spaceShip, level.getDifficulty().noOfEnemies, level.getEnemyImages()[RND.nextInt(level.getEnemyImages().length)], true, true));
+                        waves.add(new Wave(WAVE_TYPES_FAST[RND.nextInt(WAVE_TYPES_FAST.length)], spaceShip, gameStateManager.getLevel().getDifficulty().noOfEnemies, gameStateManager.getLevel().getEnemyImages()[RND.nextInt(gameStateManager.getLevel().getEnemyImages().length)], true, true));
                     } else {
-                        waves.add(new Wave(WaveType.TYPE_10_FAST, WaveType.TYPE_11_FAST, spaceShip, level.getDifficulty().noOfEnemies, level.getEnemyImages()[RND.nextInt(level.getEnemyImages().length)], true, true));
+                        waves.add(new Wave(WaveType.TYPE_10_FAST, WaveType.TYPE_11_FAST, spaceShip, gameStateManager.getLevel().getDifficulty().noOfEnemies, gameStateManager.getLevel().getEnemyImages()[RND.nextInt(gameStateManager.getLevel().getEnemyImages().length)], true, true));
                     }
                 } else if (levelKills >= NO_OF_KILLS_STAGE_2 && !levelBossActive) {
                     spawnLevelBoss(spaceShip);
                 } else if (!levelBossActive) {
                     if (RND.nextBoolean()) {
-                        waves.add(new Wave(WAVE_TYPES_FAST[RND.nextInt(WAVE_TYPES_FAST.length)], spaceShip, level.getDifficulty().noOfEnemies, level.getEnemyImages()[RND.nextInt(level.getEnemyImages().length)], true, true));
+                        waves.add(new Wave(WAVE_TYPES_FAST[RND.nextInt(WAVE_TYPES_FAST.length)], spaceShip, gameStateManager.getLevel().getDifficulty().noOfEnemies, gameStateManager.getLevel().getEnemyImages()[RND.nextInt(gameStateManager.getLevel().getEnemyImages().length)], true, true));
                     } else {
-                        waves.add(new Wave(WaveType.TYPE_10_FAST, WaveType.TYPE_11_FAST, spaceShip, level.getDifficulty().noOfEnemies, level.getEnemyImages()[RND.nextInt(level.getEnemyImages().length)], true, true));
+                        waves.add(new Wave(WaveType.TYPE_10_FAST, WaveType.TYPE_11_FAST, spaceShip, gameStateManager.getLevel().getDifficulty().noOfEnemies, gameStateManager.getLevel().getEnemyImages()[RND.nextInt(gameStateManager.getLevel().getEnemyImages().length)], true, true));
                     }
                 }
                 break;
@@ -1272,28 +1251,28 @@ public class SpaceFXView extends StackPane {
 
     private void spawnEnemyBossTorpedo(final double x, final double y, final double vX, final double vY) {
         double factor = ENEMY_BOSS_TORPEDO_SPEED / Math.abs(vY); // make sure the speed is always the defined one
-        enemyBossTorpedos.add(new EnemyBossTorpedo(level.getEnemyBossTorpedoImg(), x, y, factor * vX, factor * vY));
+        enemyBossTorpedos.add(new EnemyBossTorpedo(gameStateManager.getLevel().getEnemyBossTorpedoImg(), x, y, factor * vX, factor * vY));
         playSound(resourceManager.getSound("enemyLaser"));
     }
 
     private void spawnEnemyBossRocket(final double x, final double y) {
-        enemyBossRockets.add(new EnemyBossRocket(spaceShip, level.getEnemyBossRocketImg(), x, y));
+        enemyBossRockets.add(new EnemyBossRocket(spaceShip, gameStateManager.getLevel().getEnemyBossRocketImg(), x, y));
         playSound(resourceManager.getSound("rocketLaunch"));
     }
 
     private void spawnLevelBossTorpedo(final double x, final double y, final double vX, final double vY, final double r) {
         double factor = LEVEL_BOSS_TORPEDO_SPEED / Math.abs(vY); // make sure the speed is always the defined one
-        levelBossTorpedos.add(new LevelBossTorpedo(level.getLevelBossTorpedoImg(), x, y, factor * vX, factor * vY, r));
+        levelBossTorpedos.add(new LevelBossTorpedo(gameStateManager.getLevel().getLevelBossTorpedoImg(), x, y, factor * vX, factor * vY, r));
         playSound(resourceManager.getSound("levelBossTorpedo"));
     }
 
     private void spawnLevelBossRocket(final double x, final double y) {
-        levelBossRockets.add(new LevelBossRocket(spaceShip, level.getLevelBossRocketImg(), x, y));
+        levelBossRockets.add(new LevelBossRocket(spaceShip, gameStateManager.getLevel().getLevelBossRocketImg(), x, y));
         playSound(resourceManager.getSound("levelBossRocket"));
     }
 
     private void spawnLevelBossBomb(final double x, final double y) {
-        levelBossBombs.add(new LevelBossBomb(level.getLevelBossBombImg(), x, y, 0, LEVEL_BOSS_BOMB_SPEED));
+        levelBossBombs.add(new LevelBossBomb(gameStateManager.getLevel().getLevelBossBombImg(), x, y, 0, LEVEL_BOSS_BOMB_SPEED));
         playSound(resourceManager.getSound("levelBossBomb"));
     }
 
@@ -1305,7 +1284,8 @@ public class SpaceFXView extends StackPane {
     private void gameOver() {
         timer.stop();
         running = false;
-        gameOverScreen = true;
+        gameStateManager.setRunning(false);
+        gameStateManager.setGameOverScreen(true);
         if (PLAY_MUSIC) {
             gameMediaPlayer.pause();
         }
@@ -1330,7 +1310,7 @@ public class SpaceFXView extends StackPane {
                 ctx.clearRect(0, 0, WIDTH, HEIGHT);
                 ctx.drawImage(resourceManager.getImage("hallOfFameImg"), 0, 0, WIDTH, HEIGHT);
 
-                hallOfFameScreen = true;
+                gameStateManager.setHallOfFameScreen(true);
                 Helper.enableNode(hallOfFameBox, true);
                 Helper.enableNode(playerInitialsLabel, true);
                 Helper.enableNode(playerInitialsDigits, true);
@@ -1356,30 +1336,20 @@ public class SpaceFXView extends StackPane {
         ctx.drawImage(resourceManager.getImage("startImg"), 0, 0, WIDTH, HEIGHT);
 
         Helper.enableNode(hallOfFameBox, false);
-        gameOverScreen = false;
-        explosions.clear();
-        torpedos.clear();
-        bigTorpedos.clear();
-        enemyTorpedos.clear();
-        enemyBombs.clear();
-        enemyBossTorpedos.clear();
-        enemyBossRockets.clear();
-        enemyBosses.clear();
-        levelBosses.clear();
-        levelBossTorpedos.clear();
-        levelBossRockets.clear();
-        levelBossBombs.clear();
-        bonuses.clear();
+        gameStateManager.setGameOverScreen(false);
+        
+        // Clear all entities via EntityManager
+        entityManager.clearAll();
         waves.clear();
+        
+        // Reset game state
         initAsteroids();
         spaceShip.init();
         hasBeenHit  = false;
-        noOfLifes   = NO_OF_LIFES;
-        noOfShields = NO_OF_SHIELDS;
-        level       = level1;
-        score       = 0;
-        kills       = 0;
-        levelKills  = 0;
+        gameStateManager.setLevel(gameStateManager.getLevel1());
+        gameStateManager.setScore(0);
+        gameStateManager.setNoOfLifes(NO_OF_LIFES);
+        gameStateManager.setNoOfShields(NO_OF_SHIELDS);
         soundManager.playMenuMusic();
 
         screenTimer.start();
@@ -1410,19 +1380,10 @@ public class SpaceFXView extends StackPane {
     }
 
 
-    // Iterate through levels
+    // Iterate through levels - delegated to GameStateManager
     private void nextLevel() {
         playSound(resourceManager.getSound("levelUp"));
-        if (level3.equals(level)) {
-            level = level1;
-            return;
-        } else if (level2.equals(level)) {
-            level = level3;
-            return;
-        } else if (level1.equals(level)) {
-            level = level2;
-            return;
-        }
+        gameStateManager.nextLevel();
     }
 
 
@@ -1431,20 +1392,21 @@ public class SpaceFXView extends StackPane {
         if (gameOverScreen) { return; }
         ctx.clearRect(0, 0, WIDTH, HEIGHT);
         if (SHOW_BACKGROUND) {
-            ctx.drawImage(level.getBackgroundImg(), 0, 0);
+            ctx.drawImage(gameStateManager.getLevel().getBackgroundImg(), 0, 0);
         }
         soundManager.playGameMusic();
         Helper.enableNode(hallOfFameBox, false);
         screenTimer.stop();
         running = true;
+        gameStateManager.setRunning(true);
         timer.start();
     }
 
     public boolean isReadyToStart() { return readyToStart; }
 
-    public boolean isRunning() { return running; }
+    public boolean isRunning() { return gameStateManager.isRunning(); }
 
-    public boolean isHallOfFameScreen() { return hallOfFameScreen; }
+    public boolean isHallOfFameScreen() { return gameStateManager.isHallOfFameScreen(); }
 
     public void increaseSpaceShipVx() { spaceShip.vX = 5; }
     public void decreaseSpaceShipVx() { spaceShip.vX = -5; }
@@ -1563,7 +1525,7 @@ public class SpaceFXView extends StackPane {
             this.waveType2         = waveType2;
             this.spaceShip         = spaceShip;
             this.noOfEnemies       = noOfEnemies;
-            this.noOfSmartEnemies  = level.getDifficulty().noOfSmartEnemies;
+            this.noOfSmartEnemies  = gameStateManager.getLevel().getDifficulty().noOfSmartEnemies;
             this.image             = image;
             this.canFire           = canFire;
             this.canBomb           = canBomb;
@@ -1580,14 +1542,14 @@ public class SpaceFXView extends StackPane {
             if (isRunning) {
                 if (enemiesSpawned < noOfEnemies && System.nanoTime() - lastEnemySpawned > ENEMY_SPAWN_INTERVAL) {
                     Enemy enemy = spawnEnemy();
-                    if (smartEnemies.size() < level.getDifficulty().noOfSmartEnemies && RND.nextBoolean()) {
+                    if (smartEnemies.size() < gameStateManager.getLevel().getDifficulty().noOfSmartEnemies && RND.nextBoolean()) {
                         smartEnemies.add(enemy);
                     }
                     lastEnemySpawned = System.nanoTime();
                 }
 
                 enemies.forEach(enemy -> {
-                    if (level.getIndex() > 1 &&
+                    if (gameStateManager.getLevel().getIndex() > 1 &&
                         !enemy.smart &&
                         enemy.frameCounter > waveType1.totalFrames * 0.35 &&
                         smartEnemies.contains(enemy)) {
