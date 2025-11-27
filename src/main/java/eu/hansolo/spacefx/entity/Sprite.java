@@ -69,7 +69,7 @@ public abstract class Sprite {
     }
 
 
-    protected void init() {};
+    public void init() {};
 
     public void respawn() {}
 

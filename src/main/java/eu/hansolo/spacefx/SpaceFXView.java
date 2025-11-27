@@ -63,6 +63,7 @@ import java.util.stream.Collectors;
 import eu.hansolo.spacefx.entity.AnimatedSprite;
 import eu.hansolo.spacefx.entity.Bonus;
 import eu.hansolo.spacefx.entity.Player;
+import eu.hansolo.spacefx.entity.SpaceShip;
 import eu.hansolo.spacefx.entity.Sprite;
 import eu.hansolo.spacefx.entity.Star;
 
@@ -526,6 +527,7 @@ public class SpaceFXView extends StackPane {
 
                 deflectorShieldRadius   = deflectorShieldImg.getRequestedWidth() * 0.5;
                 spaceShip               = new SpaceShip(spaceshipImg, spaceshipUpImg, spaceshipDownImg);
+                spaceShip.setShipTouchArea(shipTouchArea);
 
                 // Adjust audio clip volumes
                 explosionSound.setVolume(0.5);
@@ -1781,67 +1783,7 @@ public class SpaceFXView extends StackPane {
 
 
     // ******************** Sprites *******************************************
-    private class SpaceShip extends Sprite {
-        private static final long      INVULNERABLE_TIME = 3_000_000_000l;
-        private        final Image     imageUp;
-        private        final Image     imageDown;
-        private              long      born;
-        private              boolean   shield;
-        public               boolean   isVulnerable;
-
-
-        public SpaceShip(final Image image, final Image imageUp, final Image imageDown) {
-            super(image);
-            this.imageUp   = imageUp;
-            this.imageDown = imageDown;
-            init();
-        }
-
-
-        @Override protected void init() {
-            this.born         = System.nanoTime();
-            this.x            = WIDTH * 0.5;
-            this.y            = HEIGHT - 2 * image.getHeight();
-            this.width        = image.getWidth();
-            this.height       = image.getHeight();
-            this.size         = width > height ? width : height;
-            this.radius       = size * 0.5;
-            this.vX           = 0;
-            this.vY           = 0;
-            this.shield       = false;
-            this.isVulnerable = false;
-        }
-
-        @Override public void respawn() {
-            this.vX           = 0;
-            this.vY           = 0;
-            this.shield       = false;
-            this.born         = System.nanoTime();
-            this.isVulnerable = false;
-        }
-
-        @Override public void update() {
-            if (!isVulnerable && System.nanoTime() - born > INVULNERABLE_TIME) {
-                isVulnerable = true;
-            }
-            x += vX;
-            y += vY;
-            if (x + width * 0.5 > WIDTH) {
-                x = WIDTH - width * 0.5;
-            }
-            if (x - width * 0.5 < 0) {
-                x = width * 0.5;
-            }
-            if (y + height * 0.5 > HEIGHT) {
-                y = HEIGHT - height * 0.5;
-            }
-            if (y - height * 0.5 < 0) {
-                y = height * 0.5;
-            }
-            shipTouchArea.setCenterX(x);
-            shipTouchArea.setCenterY(y);
-        }
-    }
+    // SpaceShip class moved to eu.hansolo.spacefx.entity.SpaceShip
 
     private class Asteroid extends Sprite {
         private static final int     MAX_VALUE      = 10;
@@ -1868,7 +1810,7 @@ public class SpaceFXView extends StackPane {
         }
 
 
-        @Override protected void init() {
+        @Override public void init() {
             // Position
             x   = rnd.nextDouble() * WIDTH;
             y   = -image.getHeight();
@@ -2020,7 +1962,7 @@ public class SpaceFXView extends StackPane {
         }
 
 
-        @Override protected void init() {
+        @Override public void init() {
             x    = waveType.coordinates.get(0).x;
             y    = waveType.coordinates.get(0).y;
             r    = waveType.coordinates.get(0).r;
@@ -2208,7 +2150,7 @@ public class SpaceFXView extends StackPane {
         }
 
 
-        @Override protected void init() {
+        @Override public void init() {
             // Position
             x = rnd.nextDouble() * WIDTH;
             y = -image.getHeight();
@@ -2424,7 +2366,7 @@ public class SpaceFXView extends StackPane {
         }
 
 
-        @Override protected void init() {
+        @Override public void init() {
             // Position
             x = 0.5 * WIDTH;
             y = -image.getHeight();
@@ -2929,7 +2871,7 @@ public class SpaceFXView extends StackPane {
         }
 
 
-        @Override protected void init() {
+        @Override public void init() {
             // Position
             x = rnd.nextDouble() * WIDTH;
             y = -image.getHeight();
@@ -2988,7 +2930,7 @@ public class SpaceFXView extends StackPane {
         }
 
 
-        @Override protected void init() {
+        @Override public void init() {
             // Position
             x = rnd.nextDouble() * WIDTH;
             y = -image.getHeight();
@@ -3047,7 +2989,7 @@ public class SpaceFXView extends StackPane {
         }
 
 
-        @Override protected void init() {
+        @Override public void init() {
             // Position
             x = rnd.nextDouble() * WIDTH;
             y = -image.getHeight();
@@ -3106,7 +3048,7 @@ public class SpaceFXView extends StackPane {
         }
 
 
-        @Override protected void init() {
+        @Override public void init() {
             // Position
             x = rnd.nextDouble() * WIDTH;
             y = -image.getHeight();
