@@ -919,6 +919,29 @@ public class SpaceFXView extends StackPane {
         for (EnemyBossTorpedo enemyBossTorpedo : enemyBossTorpedos) {
             enemyBossTorpedo.update();
             ctx.drawImage(enemyBossTorpedo.image, enemyBossTorpedo.x, enemyBossTorpedo.y);
+            
+            // Check for space ship hit with enemy boss torpedo
+            if (spaceShip.isVulnerable && !hasBeenHit) {
+                boolean hit;
+                if (spaceShip.shield) {
+                    hit = collisionManager.isHitCircleCircle(enemyBossTorpedo.x, enemyBossTorpedo.y, enemyBossTorpedo.radius, spaceShip.x, spaceShip.y, deflectorShieldRadius);
+                } else {
+                    hit = collisionManager.isHitCircleCircle(enemyBossTorpedo.x, enemyBossTorpedo.y, enemyBossTorpedo.radius, spaceShip.x, spaceShip.y, spaceShip.radius);
+                }
+                if (hit) {
+                    enemyBossTorpedo.toBeRemoved = true;
+                    if (spaceShip.shield) {
+                        playSound(resourceManager.getSound("shieldHit"));
+                    } else {
+                        hasBeenHit = true;
+                        playSound(resourceManager.getSound("spaceShipExplosion"));
+                        noOfLifes--;
+                        if (0 == noOfLifes) {
+                            gameOver();
+                        }
+                    }
+                }
+            }
         }
 
         // Draw EnemyBossRockets
@@ -933,6 +956,35 @@ public class SpaceFXView extends StackPane {
             ctx.drawImage(enemyBossRocket.image, 0, 0);
             ctx.restore();
             ctx.restore();
+            
+            // Check for space ship hit with enemy boss rocket
+            if (spaceShip.isVulnerable && !hasBeenHit) {
+                boolean hit;
+                if (spaceShip.shield) {
+                    hit = collisionManager.isHitCircleCircle(enemyBossRocket.x, enemyBossRocket.y, enemyBossRocket.radius, spaceShip.x, spaceShip.y, deflectorShieldRadius);
+                } else {
+                    hit = collisionManager.isHitCircleCircle(enemyBossRocket.x, enemyBossRocket.y, enemyBossRocket.radius, spaceShip.x, spaceShip.y, spaceShip.radius);
+                }
+                if (hit) {
+                    enemyBossRocket.toBeRemoved = true;
+                    if (spaceShip.shield) {
+                        playSound(resourceManager.getSound("shieldHit"));
+                    } else {
+                        hasBeenHit = true;
+                        playSound(resourceManager.getSound("spaceShipExplosion"));
+                        noOfLifes--;
+                        if (0 == noOfLifes) {
+                            gameOver();
+                        }
+                    }
+                }
+            }
+            
+            // Check for rocket lifespan and create explosion
+            if (System.nanoTime() - enemyBossRocket.born > enemyBossRocket.rocketLifespan) {
+                enemyRocketExplosions.add(new EnemyRocketExplosion(enemyBossRocket.x - ENEMY_ROCKET_EXPLOSION_FRAME_WIDTH * 0.25, enemyBossRocket.y - ENEMY_ROCKET_EXPLOSION_FRAME_HEIGHT * 0.25, enemyBossRocket.vX, enemyBossRocket.vY, 0.5));
+                enemyBossRocket.toBeRemoved = true;
+            }
         }
 
         // Draw LevelBossTorpedos
@@ -947,6 +999,29 @@ public class SpaceFXView extends StackPane {
             ctx.drawImage(levelBossTorpedo.image, 0, 0);
             ctx.restore();
             ctx.restore();
+            
+            // Check for space ship hit with level boss torpedo
+            if (spaceShip.isVulnerable && !hasBeenHit) {
+                boolean hit;
+                if (spaceShip.shield) {
+                    hit = collisionManager.isHitCircleCircle(levelBossTorpedo.x, levelBossTorpedo.y, levelBossTorpedo.radius, spaceShip.x, spaceShip.y, deflectorShieldRadius);
+                } else {
+                    hit = collisionManager.isHitCircleCircle(levelBossTorpedo.x, levelBossTorpedo.y, levelBossTorpedo.radius, spaceShip.x, spaceShip.y, spaceShip.radius);
+                }
+                if (hit) {
+                    levelBossTorpedo.toBeRemoved = true;
+                    if (spaceShip.shield) {
+                        playSound(resourceManager.getSound("shieldHit"));
+                    } else {
+                        hasBeenHit = true;
+                        playSound(resourceManager.getSound("spaceShipExplosion"));
+                        noOfLifes--;
+                        if (0 == noOfLifes) {
+                            gameOver();
+                        }
+                    }
+                }
+            }
         }
 
         // Draw LevelBossRockets
@@ -961,12 +1036,64 @@ public class SpaceFXView extends StackPane {
             ctx.drawImage(levelBossRocket.image, 0, 0);
             ctx.restore();
             ctx.restore();
+            
+            // Check for space ship hit with level boss rocket
+            if (spaceShip.isVulnerable && !hasBeenHit) {
+                boolean hit;
+                if (spaceShip.shield) {
+                    hit = collisionManager.isHitCircleCircle(levelBossRocket.x, levelBossRocket.y, levelBossRocket.radius, spaceShip.x, spaceShip.y, deflectorShieldRadius);
+                } else {
+                    hit = collisionManager.isHitCircleCircle(levelBossRocket.x, levelBossRocket.y, levelBossRocket.radius, spaceShip.x, spaceShip.y, spaceShip.radius);
+                }
+                if (hit) {
+                    levelBossRocket.toBeRemoved = true;
+                    if (spaceShip.shield) {
+                        playSound(resourceManager.getSound("shieldHit"));
+                    } else {
+                        hasBeenHit = true;
+                        playSound(resourceManager.getSound("spaceShipExplosion"));
+                        noOfLifes--;
+                        if (0 == noOfLifes) {
+                            gameOver();
+                        }
+                    }
+                }
+            }
+            
+            // Check for rocket lifespan and create explosion
+            if (System.nanoTime() - levelBossRocket.born > levelBossRocket.rocketLifespan) {
+                enemyRocketExplosions.add(new EnemyRocketExplosion(levelBossRocket.x - ENEMY_ROCKET_EXPLOSION_FRAME_WIDTH * 0.25, levelBossRocket.y - ENEMY_ROCKET_EXPLOSION_FRAME_HEIGHT * 0.25, levelBossRocket.vX, levelBossRocket.vY, 0.5));
+                levelBossRocket.toBeRemoved = true;
+            }
         }
 
         // Draw LevelBossBombs
         for (LevelBossBomb levelBossBomb : levelBossBombs) {
             levelBossBomb.update();
             ctx.drawImage(levelBossBomb.image, levelBossBomb.x, levelBossBomb.y);
+            
+            // Check for space ship hit with level boss bomb
+            if (spaceShip.isVulnerable && !hasBeenHit) {
+                boolean hit;
+                if (spaceShip.shield) {
+                    hit = collisionManager.isHitCircleCircle(levelBossBomb.x, levelBossBomb.y, levelBossBomb.radius, spaceShip.x, spaceShip.y, deflectorShieldRadius);
+                } else {
+                    hit = collisionManager.isHitCircleCircle(levelBossBomb.x, levelBossBomb.y, levelBossBomb.radius, spaceShip.x, spaceShip.y, spaceShip.radius);
+                }
+                if (hit) {
+                    levelBossBomb.toBeRemoved = true;
+                    if (spaceShip.shield) {
+                        playSound(resourceManager.getSound("shieldHit"));
+                    } else {
+                        hasBeenHit = true;
+                        playSound(resourceManager.getSound("spaceShipExplosion"));
+                        noOfLifes--;
+                        if (0 == noOfLifes) {
+                            gameOver();
+                        }
+                    }
+                }
+            }
         }
 
         // Draw Explosions
@@ -1667,243 +1794,6 @@ public class SpaceFXView extends StackPane {
     // Enemy weapon classes moved to eu.hansolo.spacefx.weapon package
 
     // EnemyBoss class moved to eu.hansolo.spacefx.entity.EnemyBoss
-
-    private class EnemyBossTorpedo extends Sprite {
-
-        public EnemyBossTorpedo(final Image image, final double x, final double y, final double vX, final double vY) {
-            super(image, x - image.getWidth() / 2.0, y, vX, vY);
-        }
-
-
-        @Override public void update() {
-            x += vX;
-            y += vY;
-
-            if (spaceShip.isVulnerable && !hasBeenHit) {
-                boolean hit;
-                if (spaceShip.shield) {
-                    hit = collisionManager.isHitCircleCircle(x, y, radius, spaceShip.x, spaceShip.y, deflectorShieldRadius);
-                } else {
-                    hit = collisionManager.isHitCircleCircle(x, y, radius, spaceShip.x, spaceShip.y, spaceShip.radius);
-                }
-                if (hit) {
-                    toBeRemoved = true;
-                    if (spaceShip.shield) {
-                        playSound(resourceManager.getSound("shieldHit"));
-                    } else {
-                        hasBeenHit = true;
-                        playSound(resourceManager.getSound("spaceShipExplosion"));
-                        noOfLifes--;
-                        if (0 == noOfLifes) {
-                            gameOver();
-                        }
-                    }
-                }
-            } else if (x < 0 || x > WIDTH || y < 0 || y > HEIGHT) {
-                toBeRemoved = true;
-            }
-        }
-    }
-
-    private class EnemyBossRocket extends Sprite {
-        private final long      rocketLifespan = 2_500_000_000l;
-        private final SpaceShip spaceShip;
-        private       long      born;
-        private       double    dX;
-        private       double    dY;
-        private       double    dist;
-        private       double    factor;
-
-
-        public EnemyBossRocket(final SpaceShip spaceShip, final Image image, final double x, final double y) {
-            super(image, x - image.getWidth() / 2.0, y, 0, 1);
-            this.spaceShip = spaceShip;
-            this.born      = System.nanoTime();
-        }
-
-
-        @Override public void update() {
-            dX     = spaceShip.x - x;
-            dY     = spaceShip.y - y;
-            dist   = Math.sqrt(dX * dX + dY * dY);
-            factor = ENEMY_BOSS_ROCKET_SPEED / dist;
-            if (spaceShip.y > y) {
-                vX = dX * factor;
-                vY = dY * factor;
-            }
-
-            x += vX;
-            y += vY;
-
-            r = Math.toDegrees(Math.atan2(vY, vX)) - 90;
-
-            if (spaceShip.isVulnerable && !hasBeenHit) {
-                boolean hit;
-                if (spaceShip.shield) {
-                    hit = collisionManager.isHitCircleCircle(x, y, radius, spaceShip.x, spaceShip.y, deflectorShieldRadius);
-                } else {
-                    hit = collisionManager.isHitCircleCircle(x, y, radius, spaceShip.x, spaceShip.y, spaceShip.radius);
-                }
-                if (hit) {
-                    toBeRemoved = true;
-                    if (spaceShip.shield) {
-                        playSound(resourceManager.getSound("shieldHit"));
-                    } else {
-                        hasBeenHit = true;
-                        playSound(resourceManager.getSound("spaceShipExplosion"));
-                        noOfLifes--;
-                        if (0 == noOfLifes) {
-                            gameOver();
-                        }
-                    }
-                }
-            } else if (x < 0 || x > WIDTH || y < 0 || y > HEIGHT) {
-                toBeRemoved = true;
-            }
-            if (System.nanoTime() - born > rocketLifespan) {
-                enemyRocketExplosions.add(new EnemyRocketExplosion(x - ENEMY_ROCKET_EXPLOSION_FRAME_WIDTH * 0.25, y - ENEMY_ROCKET_EXPLOSION_FRAME_HEIGHT * 0.25, vX, vY, 0.5));
-                toBeRemoved = true;
-            }
-        }
-    }
-
-    // LevelBoss class moved to eu.hansolo.spacefx.entity.LevelBoss
-
-    private class LevelBossTorpedo extends Sprite {
-
-        public LevelBossTorpedo(final Image image, final double x, final double y, final double vX, final double vY, final double r) {
-            super(image, x - image.getWidth() / 2.0, y, r, vX, vY);
-        }
-
-
-        @Override public void update() {
-            x += vX;
-            y += vY;
-
-            if (spaceShip.isVulnerable && !hasBeenHit) {
-                boolean hit;
-                if (spaceShip.shield) {
-                    hit = collisionManager.isHitCircleCircle(x, y, radius, spaceShip.x, spaceShip.y, deflectorShieldRadius);
-                } else {
-                    hit = collisionManager.isHitCircleCircle(x, y, radius, spaceShip.x, spaceShip.y, spaceShip.radius);
-                }
-                if (hit) {
-                    toBeRemoved = true;
-                    if (spaceShip.shield) {
-                        playSound(resourceManager.getSound("shieldHit"));
-                    } else {
-                        hasBeenHit = true;
-                        playSound(resourceManager.getSound("spaceShipExplosion"));
-                        noOfLifes--;
-                        if (0 == noOfLifes) {
-                            gameOver();
-                        }
-                    }
-                }
-            } else if (x < 0 || x > WIDTH || y < 0 || y > HEIGHT) {
-                toBeRemoved = true;
-            }
-        }
-    }
-
-    private class LevelBossRocket extends Sprite {
-        private final long      rocketLifespan = 3_000_000_000l;
-        private final SpaceShip spaceShip;
-        private       long      born;
-        private       double    dX;
-        private       double    dY;
-        private       double    dist;
-        private       double    factor;
-
-
-        public LevelBossRocket(final SpaceShip spaceShip, final Image image, final double x, final double y) {
-            super(image, x - image.getWidth() / 2.0, y, 0, 1);
-            this.spaceShip = spaceShip;
-            this.born      = System.nanoTime();
-        }
-
-
-        @Override public void update() {
-            dX     = spaceShip.x - x;
-            dY     = spaceShip.y - y;
-            dist   = Math.sqrt(dX * dX + dY * dY);
-            factor = ENEMY_BOSS_ROCKET_SPEED / dist;
-            if (spaceShip.y > y) {
-                vX = dX * factor;
-                vY = dY * factor;
-            }
-
-            x += vX;
-            y += vY;
-
-            r = Math.toDegrees(Math.atan2(vY, vX)) - 90;
-
-            if (spaceShip.isVulnerable && !hasBeenHit) {
-                boolean hit;
-                if (spaceShip.shield) {
-                    hit = collisionManager.isHitCircleCircle(x, y, radius, spaceShip.x, spaceShip.y, deflectorShieldRadius);
-                } else {
-                    hit = collisionManager.isHitCircleCircle(x, y, radius, spaceShip.x, spaceShip.y, spaceShip.radius);
-                }
-                if (hit) {
-                    toBeRemoved = true;
-                    if (spaceShip.shield) {
-                        playSound(resourceManager.getSound("shieldHit"));
-                    } else {
-                        hasBeenHit = true;
-                        playSound(resourceManager.getSound("spaceShipExplosion"));
-                        noOfLifes--;
-                        if (0 == noOfLifes) {
-                            gameOver();
-                        }
-                    }
-                }
-            } else if (x < 0 || x > WIDTH || y < 0 || y > HEIGHT) {
-                toBeRemoved = true;
-            }
-            if (System.nanoTime() - born > rocketLifespan) {
-                enemyRocketExplosions.add(new EnemyRocketExplosion(x - ENEMY_ROCKET_EXPLOSION_FRAME_WIDTH * 0.25, y - ENEMY_ROCKET_EXPLOSION_FRAME_HEIGHT * 0.25, vX, vY, 0.5));
-                toBeRemoved = true;
-            }
-        }
-    }
-
-    private class LevelBossBomb extends Sprite {
-
-        public LevelBossBomb(final Image image, final double x, final double y, final double vX, final double vY) {
-            super(image, x - image.getWidth() / 2.0, y, vX, vY);
-        }
-
-
-        @Override public void update() {
-            x += vX;
-            y += vY;
-
-            if (spaceShip.isVulnerable && !hasBeenHit) {
-                boolean hit;
-                if (spaceShip.shield) {
-                    hit = collisionManager.isHitCircleCircle(x, y, radius, spaceShip.x, spaceShip.y, deflectorShieldRadius);
-                } else {
-                    hit = collisionManager.isHitCircleCircle(x, y, radius, spaceShip.x, spaceShip.y, spaceShip.radius);
-                }
-                if (hit) {
-                    toBeRemoved = true;
-                    if (spaceShip.shield) {
-                        playSound(resourceManager.getSound("shieldHit"));
-                    } else {
-                        hasBeenHit = true;
-                        playSound(resourceManager.getSound("spaceShipExplosion"));
-                        noOfLifes--;
-                        if (0 == noOfLifes) {
-                            gameOver();
-                        }
-                    }
-                }
-            } else if (x < 0 || x > WIDTH || y < 0 || y > HEIGHT) {
-                toBeRemoved = true;
-            }
-        }
-    }
-    
+    // Boss weapon classes (EnemyBossTorpedo, EnemyBossRocket, LevelBossTorpedo, LevelBossRocket, LevelBossBomb) moved to eu.hansolo.spacefx.weapon package
     // Bonus classes moved to eu.hansolo.spacefx.bonus package
 }
