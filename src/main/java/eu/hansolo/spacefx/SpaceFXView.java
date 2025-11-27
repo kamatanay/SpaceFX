@@ -200,8 +200,7 @@ public class SpaceFXView extends StackPane implements Wave.WaveEventListener, Co
     private              long                       lastStarBlast;
     private              long                       lastBigTorpedoBonus;
     private              long                       lastStarburstBonus;
-    private              long                       lastTimerCall;
-    private              AnimationTimer             timer;
+    private              GameLoop                   gameLoop;
     private              AnimationTimer             screenTimer;
     private              Circle                     shipTouchArea;
 
@@ -229,7 +228,9 @@ public class SpaceFXView extends StackPane implements Wave.WaveEventListener, Co
         stage.showingProperty().addListener((p,o,value) -> {
             if(!value) {
                 screenTimer.stop();
-                timer.stop();
+                if (gameLoop != null) {
+                    gameLoop.stop();
+                }
                 mediaPlayer.stop();
             }
         });
@@ -382,38 +383,7 @@ public class SpaceFXView extends StackPane implements Wave.WaveEventListener, Co
         lastStarburstBonus            = System.nanoTime();
         long deltaTime                = FPS_60;
         //long deltaTime                = IS_BROWSER ? FPS_30 : FPS_60;
-        timer = new AnimationTimer() {
-            @Override public void handle(final long now) {
-                if (now > lastTimerCall) {
-                    lastTimerCall = now + deltaTime;
-                    updateAndDraw();
-                }
-                if (now > lastEnemyBossAttack + ENEMY_BOSS_ATTACK_INTERVAL) {
-                    spawnEnemyBoss(spaceShip);
-                    lastEnemyBossAttack = now;
-                }
-                if (now > lastShieldUp + SHIELD_UP_SPAWN_INTERVAL && noOfShields < NO_OF_SHIELDS) {
-                    spawnShieldUp();
-                    lastShieldUp = now;
-                }
-                if (now > lastLifeUp + LIFE_UP_SPAWN_INTERVAL && noOfLifes < NO_OF_LIFES) {
-                    spawnLifeUp();
-                    lastLifeUp = now;
-                }
-                if (now > lastWave + WAVE_SPAWN_INTERVAL && SHOW_ENEMIES) {
-                    spawnWave();
-                    lastWave = now;
-                }
-                if (now > lastBigTorpedoBonus + BIG_TORPEDO_BONUS_INTERVAL) {
-                    spawnBigTorpedoBonus();
-                    lastBigTorpedoBonus = now;
-                }
-                if (now > lastStarburstBonus + STARBURST_BONUS_INTERVAL) {
-                    spawnStarburstBonus();
-                    lastStarburstBonus = now;
-                }
-            }
-        };
+        gameLoop = new GameLoop(deltaTime, this::gameLoopUpdate);
         screenTimer = new AnimationTimer() {
             @Override public void handle(final long now) {
                 if (!running && now > lastScreenToggle + SCREEN_TOGGLE_INTERVAL) {
@@ -513,6 +483,45 @@ public class SpaceFXView extends StackPane implements Wave.WaveEventListener, Co
 
 
     // Update and draw
+    /**
+     * Main game loop update method called every frame.
+     * Handles both rendering and timed spawning logic.
+     */
+    private void gameLoopUpdate(long now) {
+        updateAndDraw();
+        handleTimedSpawning(now);
+    }
+    
+    /**
+     * Handles entity spawning based on time intervals.
+     */
+    private void handleTimedSpawning(long now) {
+        if (now > lastEnemyBossAttack + ENEMY_BOSS_ATTACK_INTERVAL) {
+            spawnEnemyBoss(spaceShip);
+            lastEnemyBossAttack = now;
+        }
+        if (now > lastShieldUp + SHIELD_UP_SPAWN_INTERVAL && noOfShields < NO_OF_SHIELDS) {
+            spawnShieldUp();
+            lastShieldUp = now;
+        }
+        if (now > lastLifeUp + LIFE_UP_SPAWN_INTERVAL && noOfLifes < NO_OF_LIFES) {
+            spawnLifeUp();
+            lastLifeUp = now;
+        }
+        if (now > lastWave + WAVE_SPAWN_INTERVAL && SHOW_ENEMIES) {
+            spawnWave();
+            lastWave = now;
+        }
+        if (now > lastBigTorpedoBonus + BIG_TORPEDO_BONUS_INTERVAL) {
+            spawnBigTorpedoBonus();
+            lastBigTorpedoBonus = now;
+        }
+        if (now > lastStarburstBonus + STARBURST_BONUS_INTERVAL) {
+            spawnStarburstBonus();
+            lastStarburstBonus = now;
+        }
+    }
+    
     private void updateAndDraw() {
         ctx.clearRect(0, 0, WIDTH, HEIGHT);
 
@@ -1017,7 +1026,7 @@ public class SpaceFXView extends StackPane implements Wave.WaveEventListener, Co
 
     // Game Over
     private void gameOver() {
-        timer.stop();
+        gameLoop.stop();
         running = false;
         gameStateManager.setRunning(false);
         gameStateManager.setGameOverScreen(true);
@@ -1135,12 +1144,14 @@ public class SpaceFXView extends StackPane implements Wave.WaveEventListener, Co
         screenTimer.stop();
         running = true;
         gameStateManager.setRunning(true);
-        timer.start();
+        gameLoop.start();
     }
 
     public boolean isReadyToStart() { return readyToStart; }
 
     public boolean isRunning() { return gameStateManager.isRunning(); }
+    
+    public InputHandler getInputHandler() { return inputHandler; }
 
     public boolean isHallOfFameScreen() { return gameStateManager.isHallOfFameScreen(); }
 

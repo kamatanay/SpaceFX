@@ -42,8 +42,8 @@ public class SpaceFX extends Application {
         //scene.getStylesheets().add(SpaceFX.class.getResource(isDesktop() ? "spacefx.css" : "spacefx-mobile.css").toExternalForm());
         scene.getStylesheets().add(SpaceFX.class.getResource("spacefx.css").toExternalForm());
 
-        // Setup input handling via InputHandler
-        inputHandler = new InputHandler(view);
+        // Setup input handling via InputHandler (use the one created by view)
+        inputHandler = view.getInputHandler();
         inputHandler.setupKeyboardHandlers(scene);
 
         //stage.setMaximized(!isDesktop());
