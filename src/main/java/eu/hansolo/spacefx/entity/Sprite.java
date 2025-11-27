@@ -74,5 +74,43 @@ public abstract class Sprite {
     public void respawn() {}
 
     public abstract void update();
+    
+    // Getters and Setters for proper encapsulation
+    public Image getImage() { return image; }
+    public void setImage(Image image) { 
+        this.image = image;
+        if (image != null) {
+            this.width = image.getWidth();
+            this.height = image.getHeight();
+            this.size = this.width > this.height ? width : height;
+            this.radius = this.size * 0.5;
+        }
+    }
+    
+    public double getX() { return x; }
+    public void setX(double x) { this.x = x; }
+    
+    public double getY() { return y; }
+    public void setY(double y) { this.y = y; }
+    
+    public double getR() { return r; }
+    public void setR(double r) { this.r = r; }
+    
+    public double getVX() { return vX; }
+    public void setVX(double vX) { this.vX = vX; }
+    
+    public double getVY() { return vY; }
+    public void setVY(double vY) { this.vY = vY; }
+    
+    public double getVR() { return vR; }
+    public void setVR(double vR) { this.vR = vR; }
+    
+    public double getWidth() { return width; }
+    public double getHeight() { return height; }
+    public double getSize() { return size; }
+    public double getRadius() { return radius; }
+    
+    public boolean isToBeRemoved() { return toBeRemoved; }
+    public void setToBeRemoved(boolean toBeRemoved) { this.toBeRemoved = toBeRemoved; }
 }
 
